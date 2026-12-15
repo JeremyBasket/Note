@@ -74,12 +74,15 @@
   </div>
   <div id="attente"></div>
   <div class="ligne bilan">
+    <button id="monMatin" type="button">☀️ Mon matin</button>
+  </div>
+  <div class="ligne bilan" style="margin-top:10px">
     <button id="faireBilan" type="button">🌙 Faire mon bilan</button>
     <button id="voirBilan" type="button">📋 Voir mon bilan</button>
   </div>
   <button id="installer" type="button">📲 Mettre sur l'écran d'accueil</button>
   <div id="aide">Pour l'écran d'accueil : ouvre cette page dans Chrome (pas dans une autre appli), puis menu ⋮ et « Ajouter à l'écran d'accueil ».</div>
-  <div id="version">v1.5 · 15/12/2026</div>
+  <div id="version">v1.6 · 15/12/2026</div>
 
 <script>
 (function () {
@@ -272,6 +275,8 @@
       })
       .then(function () { setTimeout(function () { boutonBilan.disabled = false; }, 60000); });
   });
+  var PAGE_MATIN = 'https://www.notion.so/42bc6111d92181d4a6ddecd2588fb9ff';
+  document.getElementById('monMatin').addEventListener('click', function () { window.open(PAGE_MATIN, '_blank'); });
   document.getElementById('voirBilan').addEventListener('click', function () {
     window.open(PAGE_BILAN, '_blank');
   });
