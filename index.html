@@ -72,7 +72,7 @@
   <div id="attente"></div>
   <button id="installer" type="button">📲 Mettre sur l'écran d'accueil</button>
   <div id="aide">Pour l'écran d'accueil : ouvre cette page dans Chrome (pas dans une autre appli), puis menu ⋮ et « Ajouter à l'écran d'accueil ».</div>
-  <div id="version">v1.1 · 15/12/2026</div>
+  <div id="version">v1.2 · 15/12/2026</div>
 
 <script>
 (function () {
@@ -155,7 +155,13 @@
   }
   function arreter() {
     veutEcouter = false;
-    if (reco) { try { reco.stop(); } catch (e) {} }
+    if (reco) {
+      // On coupe net : les derniers morceaux reconnus après l'arrêt sont ignorés (évite les doublons).
+      reco.onresult = null; reco.onend = null; reco.onerror = null;
+      try { reco.abort(); } catch (e) {}
+      reco = null;
+    }
+    acquis = ''; definitif = '';
     finEcoute();
   }
   function finEcoute() {
