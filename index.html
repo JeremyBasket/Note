@@ -61,10 +61,27 @@
   .bilan button { background: transparent; color: var(--accent); border: 2px solid var(--accent); font-size: 16px; padding: 14px 8px; }
   .bilan button:disabled { opacity: .5; }
   #version { position: fixed; right: 8px; bottom: 4px; font-size: 11px; color: var(--doux); opacity: .7; }
+  /* Pages Bilan et Matin, affichées dans l'appli */
+  #vue { display: none; position: fixed; inset: 0; background: var(--fond); flex-direction: column; z-index: 5; }
+  #vue.ouverte { display: flex; }
+  #vueHaut { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--carte); }
+  #retour { background: transparent; border: 2px solid var(--carte); color: var(--texte); border-radius: 10px; font-size: 16px; padding: 8px 12px; }
+  #vueTitre { flex: 1; color: var(--accent); font-weight: 700; font-size: 19px; }
+  #vueCorps { flex: 1; overflow-y: auto; padding: 4px 18px 20px; max-width: 640px; width: 100%; margin: 0 auto; font-size: 17px; line-height: 1.5; }
+  #vueSous { color: var(--doux); font-size: 14px; margin: 10px 0 4px; }
+  #vueCorps h2 { font-size: 18px; color: var(--accent); margin: 22px 0 6px; padding-top: 12px; border-top: 1px solid var(--carte); }
+  #vueCorps ul, #vueCorps ol { margin: 0; padding-left: 22px; }
+  #vueCorps li { margin: 5px 0; }
+  #vueCorps p { margin: 6px 0; }
+  #vueCorps strong { color: #FFE8A3; }
+  #vueBas { padding: 10px 14px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--carte); }
+  #repondre { width: 100%; max-width: 560px; display: block; margin: 0 auto; padding: 16px; font-size: 18px; font-weight: 700; border-radius: 12px; border: none; background: var(--accent); color: var(--fond); }
+  #mode { display: none; margin-top: 6px; color: var(--fond); background: var(--accent); border-radius: 20px; padding: 4px 12px; font-size: 14px; font-weight: 700; }
 </style>
 </head>
 <body>
   <h1>Note en vrac</h1>
+  <div id="mode"></div>
   <div id="etat">Appuie sur le bouton et parle.</div>
   <button id="micro" type="button">Dicter une note</button>
   <textarea id="texte" placeholder="Ta note s'écrit ici. Tu peux aussi la taper ou la corriger."></textarea>
@@ -82,7 +99,12 @@
   </div>
   <button id="installer" type="button">📲 Mettre sur l'écran d'accueil</button>
   <div id="aide">Pour l'écran d'accueil : ouvre cette page dans Chrome (pas dans une autre appli), puis menu ⋮ et « Ajouter à l'écran d'accueil ».</div>
-  <div id="version">v1.6 · 15/12/2026</div>
+  <div id="version">v2.0 · 15/12/2026</div>
+  <div id="vue">
+    <div id="vueHaut"><button id="retour" type="button">← Retour</button><div id="vueTitre"></div></div>
+    <div id="vueCorps"></div>
+    <div id="vueBas"><button id="repondre" type="button"></button></div>
+  </div>
 
 <script>
 (function () {
@@ -202,9 +224,12 @@
     if (veutEcouter) { arreter(); }
     var note = texte.value.trim();
     if (!note) { return; }
+    if (prefixe && note.toLowerCase().indexOf(prefixe.slice(0, -2).toLowerCase()) !== 0) { note = prefixe + note; }
+    var etiquette = prefixe;
+    choisirMode(null);
     var liste = lireAttente(); liste.push(note); ecrireAttente(liste);
     texte.value = ''; localStorage.removeItem(CLE_BROUILLON); majBouton();
-    etat.textContent = 'Note envoyée ✓ Elle sera rangée demain matin.';
+    etat.textContent = etiquette === 'Bilan, ' ? 'Réponse envoyée ✓ Elle sera appliquée demain matin.' : 'Note envoyée ✓ Elle sera rangée demain matin.';
     viderAttente();
   });
 
@@ -254,7 +279,7 @@
   boutonBilan.addEventListener('click', function () {
     var code = localStorage.getItem(CLE_CODE);
     if (!code) {
-      code = (window.prompt('Code du bouton bilan (une seule fois) :') || '').trim();
+      code = (window.prompt('Code de l\'appli (une seule fois) :') || '').trim();
       if (!code) { return; }
       localStorage.setItem(CLE_CODE, code);
     }
@@ -263,7 +288,7 @@
     fetch(SCRIPT_BILAN, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ code: code }) })
       .then(function (r) { return r.text(); })
       .then(function (t) {
-        if (t === 'ok') { etat.textContent = '✅ Bilan lancé : prêt dans 3 à 5 minutes (« Voir mon bilan »).'; }
+        if (t === 'ok') { etat.textContent = '✅ Bilan lancé : prêt dans 3 à 5 minutes, puis « Voir mon bilan ».'; }
         else if (t === 'code faux') { localStorage.removeItem(CLE_CODE); etat.textContent = 'Code faux : réappuie et retape le code.'; }
         else { etat.textContent = 'Le bilan n\'a pas pu partir (' + t + ').'; }
       })
@@ -275,11 +300,95 @@
       })
       .then(function () { setTimeout(function () { boutonBilan.disabled = false; }, 60000); });
   });
-  var PAGE_MATIN = 'https://www.notion.so/42bc6111d92181d4a6ddecd2588fb9ff';
-  document.getElementById('monMatin').addEventListener('click', function () { window.open(PAGE_MATIN, '_blank'); });
-  document.getElementById('voirBilan').addEventListener('click', function () {
-    window.open(PAGE_BILAN, '_blank');
+  // ---------- Pages Bilan et Matin dans l'appli (contenu lu dans le Sheets via le script Google) ----------
+  var CLE_AFFICHAGE = 'nev:affichage';
+  var vue = document.getElementById('vue');
+  var vueTitre = document.getElementById('vueTitre');
+  var vueCorps = document.getElementById('vueCorps');
+  var repondre = document.getElementById('repondre');
+  var modeBadge = document.getElementById('mode');
+  var vueActuelle = null;
+  var prefixe = '';
+  var PAGES = {
+    bilan: { titre: '📋 Mon bilan', bouton: '🎙️ Répondre au bilan', prefixe: 'Bilan, ', badge: '📋 Réponse au bilan', notion: PAGE_BILAN },
+    matin: { titre: '☀️ Mon matin', bouton: '🎙️ Une note pour ma journée', prefixe: 'Matin, ', badge: '☀️ Note pour ma journée', notion: 'https://www.notion.so/42bc6111d92181d4a6ddecd2588fb9ff' }
+  };
+  function echapper(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function enLigne(t) { return echapper(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>'); }
+  function miseEnPage(texteBrut) {
+    var html = '', liste = '';
+    function fermer() { if (liste) { html += '</' + liste + '>'; liste = ''; } }
+    String(texteBrut || '').split('\n').forEach(function (l) {
+      l = l.trim();
+      var m;
+      if (!l) { fermer(); return; }
+      if ((m = l.match(/^#{1,3}\s+(.*)$/))) { fermer(); html += '<h2>' + enLigne(m[1]) + '</h2>'; }
+      else if ((m = l.match(/^[-•]\s+(.*)$/))) { if (liste !== 'ul') { fermer(); html += '<ul>'; liste = 'ul'; } html += '<li>' + enLigne(m[1]) + '</li>'; }
+      else if ((m = l.match(/^\d+[.)]\s+(.*)$/))) { if (liste !== 'ol') { fermer(); html += '<ol>'; liste = 'ol'; } html += '<li>' + enLigne(m[1]) + '</li>'; }
+      else { fermer(); html += '<p>' + enLigne(l) + '</p>'; }
+    });
+    fermer();
+    return html;
+  }
+  function lireCache() { try { return JSON.parse(localStorage.getItem(CLE_AFFICHAGE) || '{}'); } catch (e) { return {}; } }
+  function dessiner(type, info) {
+    var page = PAGES[type];
+    var lien = '<p style="margin-top:28px;font-size:14px"><a href="' + page.notion + '" target="_blank" style="color:var(--doux)">Ouvrir dans Notion</a></p>';
+    if (!info || !info.texte) {
+      vueCorps.innerHTML = '<div id="vueSous">' + echapper(info && info.message || 'Chargement…') + '</div>' + lien;
+      return;
+    }
+    vueCorps.innerHTML = '<div id="vueSous">' + echapper(info.titre || '') + (info.message ? ' · ' + echapper(info.message) : '') + '</div>' + miseEnPage(info.texte) + lien;
+  }
+  function ouvrir(type) {
+    vueActuelle = type;
+    var page = PAGES[type];
+    vueTitre.textContent = page.titre;
+    repondre.textContent = page.bouton;
+    var cache = lireCache()[type];
+    dessiner(type, cache || { message: 'Chargement…' });
+    vue.classList.add('ouverte');
+    vueCorps.scrollTop = 0;
+    history.pushState({ vue: type }, '');
+    var code = localStorage.getItem(CLE_CODE);
+    if (!code) {
+      code = (window.prompt('Code de l\'appli (une seule fois) :') || '').trim();
+      if (!code) { dessiner(type, cache || { message: 'Il faut le code pour afficher la page.' }); return; }
+      localStorage.setItem(CLE_CODE, code);
+    }
+    fetch(SCRIPT_BILAN, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ code: code, action: 'lire' }) })
+      .then(function (r) { return r.text(); })
+      .then(function (t) {
+        if (t === 'code faux') { localStorage.removeItem(CLE_CODE); dessiner(type, { message: 'Code faux : reviens en arrière et rouvre la page pour le retaper.' }); return; }
+        var donnees = JSON.parse(t);
+        localStorage.setItem(CLE_AFFICHAGE, JSON.stringify(donnees));
+        if (vueActuelle === type) { dessiner(type, donnees[type] || { message: 'Rien pour l\'instant.' }); }
+      })
+      .catch(function () {
+        if (vueActuelle === type) {
+          var c = lireCache()[type];
+          dessiner(type, c ? { titre: c.titre, texte: c.texte, message: 'pas de réseau, dernière version' } : { message: 'Pas de réseau : réessaie plus tard.' });
+        }
+      });
+  }
+  function fermerVue() { vue.classList.remove('ouverte'); vueActuelle = null; }
+  document.getElementById('retour').addEventListener('click', function () { history.back(); });
+  window.addEventListener('popstate', function () { if (vue.classList.contains('ouverte')) { fermerVue(); } });
+  function choisirMode(type) {
+    if (!type) { prefixe = ''; modeBadge.style.display = 'none'; return; }
+    prefixe = PAGES[type].prefixe;
+    modeBadge.innerHTML = echapper(PAGES[type].badge) + ' <span id="annulerMode" style="margin-left:6px;cursor:pointer">✕</span>';
+    modeBadge.style.display = 'inline-block';
+    document.getElementById('annulerMode').addEventListener('click', function () { choisirMode(null); });
+  }
+  repondre.addEventListener('click', function () {
+    var type = vueActuelle;
+    history.back();
+    choisirMode(type);
+    if (!veutEcouter) { demarrer(); }
   });
+  document.getElementById('monMatin').addEventListener('click', function () { ouvrir('matin'); });
+  document.getElementById('voirBilan').addEventListener('click', function () { ouvrir('bilan'); });
 
   // Au démarrage : brouillon éventuel et notes en attente
   texte.value = localStorage.getItem(CLE_BROUILLON) || '';
