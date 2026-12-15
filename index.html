@@ -102,7 +102,7 @@
   <div id="attente"></div>
   <button id="installer" type="button">📲 Mettre sur l'écran d'accueil</button>
   <div id="aide">Pour l'écran d'accueil : ouvre cette page dans Chrome (pas dans une autre appli), puis menu ⋮ et « Ajouter à l'écran d'accueil ».</div>
-  <div id="version">v2.1 · 15/12/2026</div>
+  <div id="version">v2.2 · 15/12/2026</div>
   <div id="vue">
     <div id="vueHaut"><button id="retour" type="button">← Retour</button><div id="vueTitre"></div></div>
     <div id="vueAction"><button id="faireBilan" type="button">🌙 Faire mon bilan</button><div id="vueEtat"></div></div>
@@ -353,7 +353,8 @@
     vue.classList.add('ouverte');
     vueCorps.scrollTop = 0;
     history.pushState({ vue: type }, '');
-    document.getElementById('vueAction').classList.toggle('visible', type === 'bilan');
+    document.getElementById('vueAction').classList.add('visible');
+    majBoutonLancer();
     rafraichir(type);
   }
   function rafraichir(type) {
@@ -374,46 +375,61 @@
       });
   }
 
-  // ---------- Faire mon bilan (dans la page Bilan) ----------
-  var CLE_EN_COURS = 'nev:bilanEnCours';
-  var boutonBilan = document.getElementById('faireBilan');
+  // ---------- Bouton de la page : Faire mon bilan (🌙) ou Trier maintenant (☀️) ----------
+  var boutonLancer = document.getElementById('faireBilan');
   var vueEtat = document.getElementById('vueEtat');
-  var suivi = null;
-  function suivreBilan() {
-    var enCours; try { enCours = JSON.parse(localStorage.getItem(CLE_EN_COURS) || 'null'); } catch (e) { enCours = null; }
-    if (!enCours) { boutonBilan.disabled = false; return; }
-    if (Date.now() - enCours.depuis > 12 * 60000) {
-      localStorage.removeItem(CLE_EN_COURS); boutonBilan.disabled = false;
-      vueEtat.textContent = 'Le bilan tarde : regarde plus tard, ou relance-le.';
-      return;
+  var LANCER = {
+    bilan: { libelle: '🌙 Faire mon bilan', action: 'lancer', enCours: '⏳ Bilan en cours… (3 à 5 minutes, tu peux fermer l\'appli)', pret: '✅ Bilan prêt.', nom: 'Le bilan' },
+    matin: { libelle: '⚡ Trier maintenant', action: 'trier', enCours: '⏳ Tri en cours… (3 à 5 minutes, tu peux fermer l\'appli)', pret: '✅ Tri fait, ta journée est à jour.', nom: 'Le tri' }
+  };
+  var suivis = {};
+  function lireEnCours(type) { try { return JSON.parse(localStorage.getItem('nev:enCours:' + type) || 'null'); } catch (e) { return null; } }
+  function majBoutonLancer() {
+    if (!vueActuelle) { return; }
+    var l = LANCER[vueActuelle];
+    boutonLancer.textContent = l.libelle;
+    var ec = lireEnCours(vueActuelle);
+    boutonLancer.disabled = !!ec;
+    if (ec) { vueEtat.textContent = l.enCours; } else if (vueEtat.dataset.type !== vueActuelle) { vueEtat.textContent = ''; }
+    vueEtat.dataset.type = vueActuelle;
+  }
+  function suivre(type) {
+    var ec = lireEnCours(type);
+    if (!ec) { majBoutonLancer(); return; }
+    if (Date.now() - ec.depuis > 12 * 60000) {
+      localStorage.removeItem('nev:enCours:' + type);
+      if (vueActuelle === type) { vueEtat.textContent = LANCER[type].nom + ' tarde : regarde plus tard, ou relance.'; }
+      majBoutonLancer(); return;
     }
-    boutonBilan.disabled = true;
-    vueEtat.textContent = '⏳ Bilan en cours… (3 à 5 minutes, tu peux fermer l\'appli)';
-    clearTimeout(suivi);
-    suivi = setTimeout(function () {
-      rafraichir('bilan').then(function (d) {
-        if (d && d.bilan && d.bilan.titre !== enCours.titre) {
-          localStorage.removeItem(CLE_EN_COURS); boutonBilan.disabled = false;
-          vueEtat.textContent = '✅ Bilan prêt.';
-        } else { suivreBilan(); }
+    majBoutonLancer();
+    clearTimeout(suivis[type]);
+    suivis[type] = setTimeout(function () {
+      rafraichir(type).then(function (d) {
+        if (d && d[type] && d[type].titre !== ec.titre) {
+          localStorage.removeItem('nev:enCours:' + type);
+          if (vueActuelle === type) { vueEtat.textContent = LANCER[type].pret; }
+          majBoutonLancer();
+        } else { suivre(type); }
       });
     }, 30000);
   }
-  boutonBilan.addEventListener('click', function () {
-    boutonBilan.disabled = true;
-    vueEtat.textContent = 'Lancement du bilan…';
-    var avant = (lireCache().bilan || {}).titre || '';
-    appelScript({})
+  boutonLancer.addEventListener('click', function () {
+    var type = vueActuelle; if (!type) { return; }
+    var l = LANCER[type];
+    boutonLancer.disabled = true;
+    vueEtat.textContent = 'Lancement…';
+    var avant = (lireCache()[type] || {}).titre || '';
+    appelScript({ action: l.action })
       .then(function (t) {
-        if (t === 'ok') { localStorage.setItem(CLE_EN_COURS, JSON.stringify({ depuis: Date.now(), titre: avant })); suivreBilan(); }
-        else { boutonBilan.disabled = false; vueEtat.textContent = 'Le bilan n\'a pas pu partir (' + t + ').'; }
+        if (t === 'ok') { localStorage.setItem('nev:enCours:' + type, JSON.stringify({ depuis: Date.now(), titre: avant })); suivre(type); }
+        else { boutonLancer.disabled = false; vueEtat.textContent = l.nom + ' n\'a pas pu partir (' + t + ').'; }
       })
       .catch(function (err) {
-        boutonBilan.disabled = false;
+        boutonLancer.disabled = false;
         vueEtat.textContent = err && err.message === 'code faux' ? 'Code faux : réappuie et retape le code.' : 'Pas de réseau : réessaie plus tard.';
       });
   });
-  suivreBilan();
+  ['bilan', 'matin'].forEach(function (t) { if (lireEnCours(t)) { suivre(t); } });
   function fermerVue() { vue.classList.remove('ouverte'); vueActuelle = null; }
   document.getElementById('retour').addEventListener('click', function () { history.back(); });
   window.addEventListener('popstate', function () { if (vue.classList.contains('ouverte')) { fermerVue(); } });
