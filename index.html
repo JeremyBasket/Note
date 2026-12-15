@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1B4332">
+<title>Note en vrac</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  /* Apparence : tout est regroupé ici (Socle, règle 11) */
+  :root {
+    --fond: #1B4332;
+    --accent: #C9A84C;
+    --texte: #FFFFFF;
+    --doux: #B7C9BF;
+    --rouge: #D64545;
+    --carte: #24553F;
+    --police: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--fond); color: var(--texte); font-family: var(--police);
+    display: flex; flex-direction: column; align-items: center;
+    padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+  }
+  h1 { font-size: 20px; font-weight: 600; margin: 8px 0 4px; color: var(--accent); }
+  #etat { min-height: 24px; color: var(--doux); font-size: 16px; text-align: center; }
+  #micro {
+    margin: 18px 0 14px; width: 62vw; max-width: 260px; aspect-ratio: 1; border-radius: 50%;
+    border: none; background: var(--accent); color: var(--fond);
+    font-size: 22px; font-weight: 700; line-height: 1.2; padding: 20px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.35); touch-action: manipulation;
+  }
+  #micro.ecoute { background: var(--rouge); color: var(--texte); animation: pulse 1.4s infinite; }
+  @keyframes pulse { 50% { transform: scale(1.04); } }
+  #texte {
+    width: 100%; max-width: 560px; min-height: 120px; flex: 1; max-height: 40vh;
+    border-radius: 12px; border: 2px solid var(--carte); background: var(--carte); color: var(--texte);
+    font: 18px/1.4 var(--police); padding: 12px; resize: none;
+  }
+  #texte::placeholder { color: var(--doux); }
+  .ligne { display: flex; gap: 10px; width: 100%; max-width: 560px; margin-top: 12px; }
+  .ligne button {
+    flex: 1; padding: 16px; font-size: 18px; font-weight: 700; border-radius: 12px; border: none;
+    touch-action: manipulation;
+  }
+  #envoyer { background: var(--texte); color: var(--fond); flex: 2; }
+  #envoyer:disabled { opacity: .4; }
+  #effacer { background: transparent; color: var(--doux); border: 2px solid var(--carte); }
+  #effacer.confirmer { color: var(--rouge); border-color: var(--rouge); }
+  #attente { margin-top: 10px; color: var(--accent); font-size: 15px; text-align: center; min-height: 20px; }
+  #installer {
+    display: none; margin-top: 12px; width: 100%; max-width: 560px; padding: 12px; font-size: 16px;
+    border-radius: 12px; border: 2px dashed var(--accent); background: transparent; color: var(--accent);
+  }
+  #aide { display: none; margin-top: 10px; max-width: 560px; font-size: 14px; color: var(--doux); text-align: center; }
+  #version { position: fixed; right: 8px; bottom: 4px; font-size: 11px; color: var(--doux); opacity: .7; }
+</style>
+</head>
+<body>
+  <h1>Note en vrac</h1>
+  <div id="etat">Appuie sur le bouton et parle.</div>
+  <button id="micro" type="button">Dicter une note</button>
+  <textarea id="texte" placeholder="Ta note s'écrit ici. Tu peux aussi la taper ou la corriger."></textarea>
+  <div class="ligne">
+    <button id="effacer" type="button">Effacer</button>
+    <button id="envoyer" type="button" disabled>Envoyer</button>
+  </div>
+  <div id="attente"></div>
+  <button id="installer" type="button">📲 Mettre sur l'écran d'accueil</button>
+  <div id="aide">Pour l'écran d'accueil : ouvre cette page dans Chrome (pas dans une autre appli), puis menu ⋮ et « Ajouter à l'écran d'accueil ».</div>
+  <div id="version">v1.1 · 15/12/2026</div>
+
+<script>
+(function () {
+  'use strict';
+  // Réglages : la boîte aux lettres (Google Formulaire) des notes
+  var FORMULAIRE = 'https://docs.google.com/forms/d/e/1FAIpQLSe9hWWlTKi6swiMWSJQq62uBJl8jEC92SjePiLBu4v04MaBdw/formResponse';
+  var CHAMP = 'entry.380950394';
+  var CLE_ATTENTE = 'nev:attente'; // notes pas encore parties (préfixe propre à l'appli)
+  var CLE_BROUILLON = 'nev:brouillon';
+
+  var micro = document.getElementById('micro');
+  var texte = document.getElementById('texte');
+  var envoyer = document.getElementById('envoyer');
+  var effacer = document.getElementById('effacer');
+  var etat = document.getElementById('etat');
+  var attente = document.getElementById('attente');
+
+  var Reco = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var reco = null;
+  var veutEcouter = false;
+  var acquis = '';      // texte déjà validé avant la session d'écoute en cours
+  var definitif = '';   // texte définitif de la session en cours
+
+  function lireAttente() {
+    try { return JSON.parse(localStorage.getItem(CLE_ATTENTE) || '[]'); } catch (e) { return []; }
+  }
+  function ecrireAttente(liste) { localStorage.setItem(CLE_ATTENTE, JSON.stringify(liste)); afficherAttente(); }
+  function afficherAttente() {
+    var n = lireAttente().length;
+    attente.textContent = n ? (n + (n > 1 ? ' notes attendent' : ' note attend') + ' le réseau, envoi automatique.') : '';
+  }
+  function majBouton() { envoyer.disabled = !texte.value.trim(); }
+  function joindre(a, b) { a = a.trim(); b = b.trim(); return a && b ? a + ' ' + b : (a || b); }
+
+  // ---------- Dictée ----------
+  function demarrer() {
+    if (!Reco) { etat.textContent = 'Dictée indisponible ici : utilise le micro du clavier.'; texte.focus(); return; }
+    veutEcouter = true;
+    acquis = texte.value;
+    definitif = '';
+    lancerReco();
+    micro.classList.add('ecoute');
+    micro.textContent = 'J\'écoute… (appuie pour arrêter)';
+    etat.textContent = 'Parle normalement, les pauses ne coupent pas.';
+  }
+  function lancerReco() {
+    reco = new Reco();
+    reco.lang = 'fr-FR';
+    reco.continuous = true;
+    reco.interimResults = true;
+    reco.onresult = function (ev) {
+      var provisoire = '';
+      for (var i = ev.resultIndex; i < ev.results.length; i++) {
+        var r = ev.results[i];
+        if (r.isFinal) { definitif = joindre(definitif, r[0].transcript); }
+        else { provisoire += r[0].transcript; }
+      }
+      texte.value = joindre(joindre(acquis, definitif), provisoire);
+      majBouton();
+    };
+    reco.onerror = function (ev) {
+      if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+        veutEcouter = false;
+        etat.textContent = 'Micro refusé : autorise le micro pour cette page.';
+      } else if (ev.error === 'network') {
+        etat.textContent = 'Pas de réseau pour la dictée : utilise le micro du clavier.';
+        veutEcouter = false;
+      }
+    };
+    reco.onend = function () {
+      // Le téléphone coupe parfois tout seul : on relance tant que tu n'as pas arrêté.
+      if (veutEcouter) {
+        acquis = joindre(acquis, definitif); definitif = '';
+        texte.value = acquis;
+        try { lancerReco(); return; } catch (e) { /* on arrête proprement */ }
+      }
+      finEcoute();
+    };
+    try { reco.start(); } catch (e) { /* déjà lancé */ }
+  }
+  function arreter() {
+    veutEcouter = false;
+    if (reco) { try { reco.stop(); } catch (e) {} }
+    finEcoute();
+  }
+  function finEcoute() {
+    micro.classList.remove('ecoute');
+    micro.textContent = 'Dicter une note';
+    if (texte.value.trim()) { etat.textContent = 'Vérifie, puis appuie sur Envoyer.'; }
+    localStorage.setItem(CLE_BROUILLON, texte.value);
+    majBouton();
+  }
+  micro.addEventListener('click', function () { if (veutEcouter) { arreter(); } else { demarrer(); } });
+
+  // ---------- Envoi ----------
+  function poster(note) {
+    var corps = new URLSearchParams();
+    corps.append(CHAMP, note);
+    return fetch(FORMULAIRE, { method: 'POST', mode: 'no-cors', body: corps });
+  }
+  function viderAttente() {
+    var liste = lireAttente();
+    if (!liste.length || !navigator.onLine) { afficherAttente(); return; }
+    var note = liste[0];
+    poster(note).then(function () {
+      var reste = lireAttente(); reste.shift(); ecrireAttente(reste);
+      viderAttente();
+    }).catch(function () { afficherAttente(); });
+  }
+  envoyer.addEventListener('click', function () {
+    if (veutEcouter) { arreter(); }
+    var note = texte.value.trim();
+    if (!note) { return; }
+    var liste = lireAttente(); liste.push(note); ecrireAttente(liste);
+    texte.value = ''; localStorage.removeItem(CLE_BROUILLON); majBouton();
+    etat.textContent = 'Note envoyée ✓ Elle sera rangée demain matin.';
+    viderAttente();
+  });
+
+  // ---------- Effacer (double appui) ----------
+  var minuteur = null;
+  effacer.addEventListener('click', function () {
+    if (!effacer.classList.contains('confirmer')) {
+      effacer.classList.add('confirmer'); effacer.textContent = 'Sûr ?';
+      minuteur = setTimeout(function () { effacer.classList.remove('confirmer'); effacer.textContent = 'Effacer'; }, 2500);
+      return;
+    }
+    clearTimeout(minuteur);
+    effacer.classList.remove('confirmer'); effacer.textContent = 'Effacer';
+    if (veutEcouter) { arreter(); }
+    texte.value = ''; localStorage.removeItem(CLE_BROUILLON); majBouton();
+    etat.textContent = 'Appuie sur le bouton et parle.';
+  });
+
+  texte.addEventListener('input', function () { localStorage.setItem(CLE_BROUILLON, texte.value); majBouton(); });
+  window.addEventListener('online', viderAttente);
+
+  // ---------- Écran d'accueil ----------
+  var installer = document.getElementById('installer');
+  var aide = document.getElementById('aide');
+  var invite = null;
+  var dejaInstallee = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
+  if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(function () {}); }
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault(); invite = e;
+    installer.style.display = 'block'; aide.style.display = 'none';
+  });
+  installer.addEventListener('click', function () {
+    if (!invite) { return; }
+    invite.prompt();
+    invite.userChoice.then(function () { invite = null; installer.style.display = 'none'; });
+  });
+  window.addEventListener('appinstalled', function () { installer.style.display = 'none'; aide.style.display = 'none'; });
+  if (!dejaInstallee) {
+    setTimeout(function () { if (!invite) { aide.style.display = 'block'; } }, 2500);
+  }
+
+  // Au démarrage : brouillon éventuel et notes en attente
+  texte.value = localStorage.getItem(CLE_BROUILLON) || '';
+  majBouton();
+  viderAttente();
+})();
+</script>
+</body>
+</html>
