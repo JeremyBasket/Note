@@ -79,7 +79,7 @@
   </div>
   <button id="installer" type="button">📲 Mettre sur l'écran d'accueil</button>
   <div id="aide">Pour l'écran d'accueil : ouvre cette page dans Chrome (pas dans une autre appli), puis menu ⋮ et « Ajouter à l'écran d'accueil ».</div>
-  <div id="version">v1.4 · 15/12/2026</div>
+  <div id="version">v1.5 · 15/12/2026</div>
 
 <script>
 (function () {
@@ -264,7 +264,12 @@
         else if (t === 'code faux') { localStorage.removeItem(CLE_CODE); etat.textContent = 'Code faux : réappuie et retape le code.'; }
         else { etat.textContent = 'Le bilan n\'a pas pu partir (' + t + ').'; }
       })
-      .catch(function () { etat.textContent = 'Pas de réseau : réessaie plus tard.'; })
+      .catch(function () {
+        // Réponse illisible (sécurité du navigateur) : on renvoie sans attendre de réponse
+        return fetch(SCRIPT_BILAN, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ code: code }) })
+          .then(function () { etat.textContent = 'Bilan envoyé (sans confirmation) : regarde « Voir mon bilan » dans 5 minutes.'; })
+          .catch(function () { etat.textContent = 'Pas de réseau : réessaie plus tard.'; });
+      })
       .then(function () { setTimeout(function () { boutonBilan.disabled = false; }, 60000); });
   });
   document.getElementById('voirBilan').addEventListener('click', function () {
