@@ -57,6 +57,8 @@
     border-radius: 12px; border: 2px dashed var(--accent); background: transparent; color: var(--accent);
   }
   #aide { display: none; margin-top: 10px; max-width: 560px; font-size: 14px; color: var(--doux); text-align: center; }
+  .bilan { margin-top: 14px; }
+  .bilan button { background: transparent; color: var(--accent); border: 2px solid var(--accent); font-size: 16px; padding: 14px 8px; }
   #version { position: fixed; right: 8px; bottom: 4px; font-size: 11px; color: var(--doux); opacity: .7; }
 </style>
 </head>
@@ -70,9 +72,13 @@
     <button id="envoyer" type="button" disabled>Envoyer</button>
   </div>
   <div id="attente"></div>
+  <div class="ligne bilan">
+    <button id="faireBilan" type="button">🌙 Faire mon bilan</button>
+    <button id="voirBilan" type="button">📋 Voir mon bilan</button>
+  </div>
   <button id="installer" type="button">📲 Mettre sur l'écran d'accueil</button>
   <div id="aide">Pour l'écran d'accueil : ouvre cette page dans Chrome (pas dans une autre appli), puis menu ⋮ et « Ajouter à l'écran d'accueil ».</div>
-  <div id="version">v1.2 · 15/12/2026</div>
+  <div id="version">v1.3 · 15/12/2026</div>
 
 <script>
 (function () {
@@ -235,6 +241,28 @@
   if (!dejaInstallee) {
     setTimeout(function () { if (!invite) { aide.style.display = 'block'; } }, 2500);
   }
+
+  // Bilan du soir : copie la demande et ouvre Claude ; la consigne détaillée est dans la page Notion
+  var PAGE_BILAN = 'https://www.notion.so/437c6111d9218153a67fe52ed5de19c4';
+  var DEMANDE_BILAN = 'Fais mon bilan du jour : suis la consigne de ma page Notion « 📋 Bilan du jour » (' + PAGE_BILAN + ').';
+  function copier(t) {
+    var ok = false;
+    try {
+      var z = document.createElement('textarea');
+      z.value = t; z.setAttribute('readonly', ''); z.style.position = 'fixed'; z.style.opacity = '0';
+      document.body.appendChild(z); z.select(); ok = document.execCommand('copy'); document.body.removeChild(z);
+    } catch (e) {}
+    if (navigator.clipboard) { navigator.clipboard.writeText(t).catch(function () {}); ok = true; }
+    return ok;
+  }
+  document.getElementById('faireBilan').addEventListener('click', function () {
+    copier(DEMANDE_BILAN);
+    etat.textContent = 'Demande copiée : colle-la dans Claude et envoie.';
+    window.open('https://claude.ai/new?q=' + encodeURIComponent(DEMANDE_BILAN), '_blank');
+  });
+  document.getElementById('voirBilan').addEventListener('click', function () {
+    window.open(PAGE_BILAN, '_blank');
+  });
 
   // Au démarrage : brouillon éventuel et notes en attente
   texte.value = localStorage.getItem(CLE_BROUILLON) || '';
