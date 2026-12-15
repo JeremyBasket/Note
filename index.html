@@ -59,6 +59,7 @@
   #aide { display: none; margin-top: 10px; max-width: 560px; font-size: 14px; color: var(--doux); text-align: center; }
   .bilan { margin-top: 14px; }
   .bilan button { background: transparent; color: var(--accent); border: 2px solid var(--accent); font-size: 16px; padding: 14px 8px; }
+  .bilan button:disabled { opacity: .5; }
   #version { position: fixed; right: 8px; bottom: 4px; font-size: 11px; color: var(--doux); opacity: .7; }
 </style>
 </head>
@@ -78,7 +79,7 @@
   </div>
   <button id="installer" type="button">📲 Mettre sur l'écran d'accueil</button>
   <div id="aide">Pour l'écran d'accueil : ouvre cette page dans Chrome (pas dans une autre appli), puis menu ⋮ et « Ajouter à l'écran d'accueil ».</div>
-  <div id="version">v1.3 · 15/12/2026</div>
+  <div id="version">v1.4 · 15/12/2026</div>
 
 <script>
 (function () {
@@ -242,23 +243,29 @@
     setTimeout(function () { if (!invite) { aide.style.display = 'block'; } }, 2500);
   }
 
-  // Bilan du soir : copie la demande et ouvre Claude ; la consigne détaillée est dans la page Notion
+  // Bilan du soir : lance la tâche « Bilan du soir » via le script Google de Jérémy (le jeton secret est chez Google, pas ici) ; la consigne est dans la page Notion
   var PAGE_BILAN = 'https://www.notion.so/437c6111d9218153a67fe52ed5de19c4';
-  var DEMANDE_BILAN = 'Fais mon bilan du jour : suis la consigne de ma page Notion « 📋 Bilan du jour » (' + PAGE_BILAN + ').';
-  function copier(t) {
-    var ok = false;
-    try {
-      var z = document.createElement('textarea');
-      z.value = t; z.setAttribute('readonly', ''); z.style.position = 'fixed'; z.style.opacity = '0';
-      document.body.appendChild(z); z.select(); ok = document.execCommand('copy'); document.body.removeChild(z);
-    } catch (e) {}
-    if (navigator.clipboard) { navigator.clipboard.writeText(t).catch(function () {}); ok = true; }
-    return ok;
-  }
-  document.getElementById('faireBilan').addEventListener('click', function () {
-    copier(DEMANDE_BILAN);
-    etat.textContent = 'Demande copiée : colle-la dans Claude et envoie.';
-    window.open('https://claude.ai/new?q=' + encodeURIComponent(DEMANDE_BILAN), '_blank');
+  var SCRIPT_BILAN = 'https://script.google.com/macros/s/AKfycbzDKciRZjQzBfLizUkjwDC7ONItTjtARbFVvybBoc0LMa_KwmJ_N0V-XY1vb1Z9_3djcQ/exec';
+  var CLE_CODE = 'nev:code';
+  var boutonBilan = document.getElementById('faireBilan');
+  boutonBilan.addEventListener('click', function () {
+    var code = localStorage.getItem(CLE_CODE);
+    if (!code) {
+      code = (window.prompt('Code du bouton bilan (une seule fois) :') || '').trim();
+      if (!code) { return; }
+      localStorage.setItem(CLE_CODE, code);
+    }
+    boutonBilan.disabled = true;
+    etat.textContent = 'Lancement du bilan…';
+    fetch(SCRIPT_BILAN, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ code: code }) })
+      .then(function (r) { return r.text(); })
+      .then(function (t) {
+        if (t === 'ok') { etat.textContent = '✅ Bilan lancé : prêt dans 3 à 5 minutes (« Voir mon bilan »).'; }
+        else if (t === 'code faux') { localStorage.removeItem(CLE_CODE); etat.textContent = 'Code faux : réappuie et retape le code.'; }
+        else { etat.textContent = 'Le bilan n\'a pas pu partir (' + t + ').'; }
+      })
+      .catch(function () { etat.textContent = 'Pas de réseau : réessaie plus tard.'; })
+      .then(function () { setTimeout(function () { boutonBilan.disabled = false; }, 60000); });
   });
   document.getElementById('voirBilan').addEventListener('click', function () {
     window.open(PAGE_BILAN, '_blank');
