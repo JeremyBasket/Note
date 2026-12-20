@@ -874,7 +874,7 @@
       if (g !== groupeActuel) { groupeActuel = g; vueCorps.appendChild(el('div', 'groupe', g)); }
       var c = el('a', 'carte'); c.href = p.url; c.target = '_blank'; c.style.textDecoration = 'none';
       c.appendChild(el('div', 'titre', (p.statut === 'En pause' ? '⏸ ' : '') + (p.titre || '(sans nom)')));
-      var pct = typeof p.avancement === 'number' ? (p.avancement <= 1 ? p.avancement * 100 : p.avancement) : null;
+      var pct = typeof p.avancement === 'number' ? p.avancement : null;
       var meta = [];
       if (pct != null) { meta.push(Math.round(pct) + ' %'); }
       if (p.phase) { meta.push(p.phase); }
