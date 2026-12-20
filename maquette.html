@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1B4332">
+<title>Maquette · Note en vrac</title>
+<style>
+  /* MAQUETTE (21/12/2026) : la planète et ses satellites. Rien n'est branché, c'est pour voir et juger. */
+  :root { --fond:#1B4332; --accent:#C9A84C; --texte:#FFFFFF; --doux:#B7C9BF; --rouge:#D64545; --carte:#24553F; --police:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--fond); color: var(--texte); font-family: var(--police); display: flex; flex-direction: column; align-items: center; padding: 10px 14px calc(14px + env(safe-area-inset-bottom)); }
+  #bandeau { width: 100%; max-width: 560px; display: flex; align-items: center; gap: 10px; }
+  #bandeau img { width: 34px; height: 34px; border-radius: 7px; }
+  #bandeau h1 { flex: 1; font-size: 18px; margin: 0; color: var(--accent); font-weight: 600; }
+  #bandeau .date { font-size: 13px; color: var(--doux); }
+  #etat { min-height: 20px; color: var(--doux); font-size: 14px; text-align: center; margin-top: 4px; }
+
+  /* Le système solaire */
+  #systeme { position: relative; width: min(92vw, 400px); aspect-ratio: 1; margin: 2px 0 6px; }
+  #orbite { position: absolute; inset: 11%; border-radius: 50%; border: 1px dashed rgba(201,168,76,.28); }
+  #micro { position: absolute; left: 50%; top: 50%; width: 44%; aspect-ratio: 1; transform: translate(-50%,-50%); border-radius: 50%; border: none;
+    background: radial-gradient(circle at 35% 30%, #E3C46A, var(--accent) 60%, #A88A35); color: var(--fond); font-size: 19px; font-weight: 800; line-height: 1.15;
+    box-shadow: 0 0 0 8px rgba(201,168,76,.12), 0 10px 28px rgba(0,0,0,.4); touch-action: manipulation; }
+  #micro.ecoute { background: var(--rouge); color: var(--texte); animation: pulse 1.4s infinite; }
+  @keyframes pulse { 50% { transform: translate(-50%,-50%) scale(1.04); } }
+  .sat { position: absolute; width: 17%; transform: translate(-50%,-50%); display: flex; flex-direction: column; align-items: center; gap: 3px; background: none; border: none; color: var(--texte); padding: 0; touch-action: manipulation; }
+  .sat .rond { width: 100%; aspect-ratio: 1; border-radius: 50%; background: var(--carte); border: 2px solid rgba(201,168,76,.45); display: flex; align-items: center; justify-content: center; font-size: clamp(20px, 6vw, 26px); box-shadow: 0 4px 12px rgba(0,0,0,.3); }
+  .sat .nom { font-size: 11px; color: var(--doux); white-space: nowrap; }
+  .sat .pastille { position: absolute; top: -2px; right: 2px; background: var(--rouge); color: #fff; font-size: 10px; font-weight: 700; border-radius: 9px; padding: 1px 5px; }
+  .sat:active .rond { background: var(--accent); }
+
+  /* Zone de texte réduite, séparée */
+  #texte { width: 100%; max-width: 560px; height: 74px; border-radius: 12px; border: 2px solid var(--carte); background: var(--carte); color: var(--texte); font: 16px/1.35 var(--police); padding: 10px; resize: none; }
+  #texte::placeholder { color: var(--doux); }
+  .ligne { display: flex; gap: 10px; width: 100%; max-width: 560px; margin-top: 8px; }
+  .ligne button { flex: 1; padding: 13px; font-size: 17px; font-weight: 700; border-radius: 12px; border: none; }
+  #envoyer { background: var(--texte); color: var(--fond); flex: 2; }
+  #effacer { background: transparent; color: var(--doux); border: 2px solid var(--carte); }
+
+  /* Fenêtre « plus » et fenêtre d'exemple */
+  .voile { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.55); align-items: flex-end; justify-content: center; z-index: 5; }
+  .voile.ouvert { display: flex; }
+  .feuille { width: 100%; max-width: 560px; background: var(--fond); border-top: 2px solid var(--accent); border-radius: 18px 18px 0 0; padding: 16px 16px calc(18px + env(safe-area-inset-bottom)); }
+  .feuille h2 { margin: 0 0 12px; font-size: 17px; color: var(--accent); }
+  .grille { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 8px; }
+  .grille .sat { position: relative; transform: none; width: auto; }
+  .grille .sat .rond { width: 58px; }
+  .feuille p { color: var(--doux); font-size: 15px; line-height: 1.45; margin: 0 0 12px; }
+  .fermer { width: 100%; margin-top: 14px; padding: 12px; border-radius: 12px; border: 2px solid var(--carte); background: transparent; color: var(--texte); font-size: 16px; }
+  #note { margin-top: 8px; font-size: 12px; color: var(--doux); text-align: center; opacity: .8; }
+</style>
+</head>
+<body>
+  <div id="bandeau">
+    <img src="logo-tsc.png" alt="Terrain Sud Conseil">
+    <h1>Note en vrac</h1>
+    <span class="date" id="date"></span>
+  </div>
+  <div id="etat">Appuie sur la planète et parle.</div>
+
+  <div id="systeme">
+    <div id="orbite"></div>
+    <button id="micro" type="button">🎙️<br>Dicter</button>
+  </div>
+
+  <textarea id="texte" placeholder="Ta note s'écrit ici."></textarea>
+  <div class="ligne">
+    <button id="effacer" type="button">Effacer</button>
+    <button id="envoyer" type="button">Envoyer</button>
+  </div>
+  <div id="note">Maquette : les satellites montrent seulement ce qu'ils feront.</div>
+
+  <div class="voile" id="voilePlus"><div class="feuille">
+    <h2>Autres satellites</h2>
+    <div class="grille" id="grillePlus"></div>
+    <button class="fermer" type="button" data-fermer>Fermer</button>
+  </div></div>
+
+  <div class="voile" id="voileInfo"><div class="feuille">
+    <h2 id="infoTitre"></h2>
+    <p id="infoTexte"></p>
+    <button class="fermer" type="button" data-fermer>Fermer</button>
+  </div></div>
+
+<script>
+(function () {
+  'use strict';
+  // Les 7 satellites de l'orbite (dans l'ordre des aiguilles d'une montre, en partant du haut) + « Plus »
+  var ORBITE = [
+    { ic: '☀️', nom: 'Matin', txt: 'Ta journée : 1 à 3 temps forts, tâches du jour, alerte si la journée est trop chargée, rendez-vous, et « Cette nuit, j\'ai rangé ».' },
+    { ic: '🧭', nom: 'Maintenant', txt: '« Je fais quoi maintenant ? » : 2 propositions selon l\'heure, ton bloc et ton énergie.' },
+    { ic: '✅', nom: 'Tâches', txt: 'Tes tâches Notion en direct : aujourd\'hui, en retard, cette semaine, par domaine. Cocher ou reporter d\'un appui.', pastille: 3 },
+    { ic: '🗓️', nom: 'Semaine', txt: 'Tes blocs de la semaine, tes entraînements et ton agenda, à la suite, avec des filtres. Revue de la semaine le dimanche soir.' },
+    { ic: '🌙', nom: 'Bilan', txt: 'Le bilan du soir, la dictée sur place, ton énergie en 1 appui (😴 à 🔥).' },
+    { ic: '⚡', nom: 'Trier', txt: 'Trier tes notes maintenant, puis le rapport : ce qui a été créé, fermé, reporté.' },
+    { ic: '🚀', nom: 'Projets', txt: 'Tes projets avec leur barre d\'avancement par blocs, et la prochaine étape de chacun.' },
+    { ic: '⋯', nom: 'Plus', plus: true }
+  ];
+  var PLUS = [
+    { ic: '💡', nom: 'Idées', txt: 'Ta boîte à idées Notion, triée par domaine.' },
+    { ic: '🔔', nom: 'Relances', txt: 'Les personnes dont tu attends une réponse, avec le nombre de jours. Le bilan te dit quand relancer.', pastille: 2 },
+    { ic: '🤝', nom: 'Rendez-vous', txt: 'La fiche de préparation d\'un rendez-vous : derniers échanges, documents, décisions en attente, questions à poser.' },
+    { ic: '👥', nom: 'Équipe', txt: 'Espace commun (Stéphane, les Champions) : les tâches confiées à chacun et leur avancement.' },
+    { ic: '📊', nom: 'Bilans', txt: 'Tous les bilans : temps passé par domaine et par projet, revue de la semaine, énergie du mois, bilan mensuel de l\'appli.' },
+    { ic: '📰', nom: 'Veilles', txt: 'Ce que tes veilles automatiques ont trouvé (basket, clubs, IA, conseil…). Présentation à définir ensemble.' },
+    { ic: '🔁', nom: 'Habitudes', txt: 'Chant chaque jour, marche en forêt chaque semaine : le compteur de jours d\'affilée.' }
+  ];
+
+  var systeme = document.getElementById('systeme');
+  function creerSat(s, parent) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'sat';
+    b.innerHTML = '<span class="rond">' + s.ic + '</span><span class="nom">' + s.nom + '</span>' + (s.pastille ? '<span class="pastille">' + s.pastille + '</span>' : '');
+    b.addEventListener('click', function () {
+      if (s.plus) { document.getElementById('voilePlus').classList.add('ouvert'); return; }
+      document.getElementById('voilePlus').classList.remove('ouvert');
+      document.getElementById('infoTitre').textContent = s.ic + ' ' + s.nom;
+      document.getElementById('infoTexte').textContent = s.txt;
+      document.getElementById('voileInfo').classList.add('ouvert');
+    });
+    parent.appendChild(b);
+    return b;
+  }
+  ORBITE.forEach(function (s, i) {
+    var b = creerSat(s, systeme);
+    var angle = -Math.PI / 2 + i * 2 * Math.PI / ORBITE.length;
+    var r = 39; // rayon de l'orbite en % de la largeur
+    b.style.left = (50 + r * Math.cos(angle)) + '%';
+    b.style.top = (50 + r * Math.sin(angle)) + '%';
+  });
+  var grille = document.getElementById('grillePlus');
+  PLUS.forEach(function (s) { creerSat(s, grille); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-fermer]'), function (b) {
+    b.addEventListener('click', function () { Array.prototype.forEach.call(document.querySelectorAll('.voile'), function (v) { v.classList.remove('ouvert'); }); });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.voile'), function (v) {
+    v.addEventListener('click', function (e) { if (e.target === v) { v.classList.remove('ouvert'); } });
+  });
+
+  // La planète : juste l'effet visuel de l'écoute
+  var micro = document.getElementById('micro'), etat = document.getElementById('etat');
+  micro.addEventListener('click', function () {
+    var on = micro.classList.toggle('ecoute');
+    micro.innerHTML = on ? '⏺<br>J\'écoute…' : '🎙️<br>Dicter';
+    etat.textContent = on ? 'Maquette : ici, la dictée tournerait.' : 'Appuie sur la planète et parle.';
+  });
+  var d = new Date();
+  document.getElementById('date').textContent = d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+})();
+</script>
+</body>
+</html>
