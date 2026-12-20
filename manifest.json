@@ -1,6 +1,6 @@
 {
-  "name": "Note en vrac",
-  "short_name": "Note",
+  "name": "Orbit",
+  "short_name": "Orbit",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

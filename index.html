@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1B4332">
-<title>Note en vrac</title>
+<title>Orbit</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -22,58 +22,80 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
   body {
+    min-height: 100dvh;
     background: var(--fond); color: var(--texte); font-family: var(--police);
     display: flex; flex-direction: column; align-items: center;
-    padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+    padding: 10px 14px calc(14px + env(safe-area-inset-bottom));
   }
-  h1 { font-size: 20px; font-weight: 600; margin: 8px 0 4px; color: var(--accent); }
-  #etat { min-height: 24px; color: var(--doux); font-size: 16px; text-align: center; }
-  #micro {
-    margin: 18px 0 14px; width: 62vw; max-width: 260px; aspect-ratio: 1; border-radius: 50%;
-    border: none; background: var(--accent); color: var(--fond);
-    font-size: 22px; font-weight: 700; line-height: 1.2; padding: 20px;
-    box-shadow: 0 8px 24px rgba(0,0,0,.35); touch-action: manipulation;
-  }
-  #micro.ecoute { background: var(--rouge); color: var(--texte); animation: pulse 1.4s infinite; }
   @keyframes pulse { 50% { transform: scale(1.04); } }
-  #texte {
-    width: 100%; max-width: 560px; min-height: 120px; flex: 1; max-height: 40vh;
-    border-radius: 12px; border: 2px solid var(--carte); background: var(--carte); color: var(--texte);
-    font: 18px/1.4 var(--police); padding: 12px; resize: none;
+
+  /* Bandeau : logo, nom, date */
+  #bandeau { width: 100%; max-width: 560px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+  #bandeau img { width: 34px; height: 34px; border-radius: 7px; justify-self: start; }
+  #bandeau h1 { font-size: 20px; margin: 0; color: var(--accent); font-weight: 700; letter-spacing: .5px; text-align: center; }
+  #bandeau .date { font-size: 13px; color: var(--doux); justify-self: end; }
+
+  /* Milieu : la planète (dictée) et ses satellites */
+  #milieu { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; }
+  #systeme { position: relative; width: min(92vw, 400px); aspect-ratio: 1; margin: 2px 0 6px; }
+  #orbite { position: absolute; inset: 11%; border-radius: 50%; border: 1px dashed rgba(201,168,76,.28); }
+  #micro { position: absolute; left: 50%; top: 50%; width: 44%; aspect-ratio: 1; transform: translate(-50%,-50%); border-radius: 50%; border: none;
+    background: radial-gradient(circle at 35% 30%, #E3C46A, var(--accent) 60%, #A88A35); color: var(--fond); font-size: 19px; font-weight: 800; line-height: 1.15;
+    box-shadow: 0 0 0 8px rgba(201,168,76,.12), 0 10px 28px rgba(0,0,0,.4); touch-action: manipulation; padding: 6px; }
+  #micro.ecoute { background: var(--rouge); color: var(--texte); font-size: 16px; animation: pulsePlanete 1.4s infinite; }
+  @keyframes pulsePlanete { 50% { transform: translate(-50%,-50%) scale(1.04); } }
+  .sat { position: absolute; width: 17%; transform: translate(-50%,-50%); display: flex; flex-direction: column; align-items: center; gap: 3px; background: none; border: none; color: var(--texte); padding: 0; touch-action: manipulation; font-family: var(--police); }
+  .sat .rond { width: 100%; aspect-ratio: 1; border-radius: 50%; background: var(--carte); border: 2px solid rgba(201,168,76,.45); display: flex; align-items: center; justify-content: center; font-size: clamp(20px, 6vw, 26px); box-shadow: 0 4px 12px rgba(0,0,0,.3); }
+  .sat.bientot .rond { opacity: .55; border-color: rgba(183,201,191,.35); }
+  .sat .nom { font-size: 11px; color: var(--doux); white-space: nowrap; }
+  .sat .pastille { position: absolute; top: -2px; right: 2px; background: var(--rouge); color: #fff; font-size: 10px; font-weight: 700; border-radius: 9px; padding: 1px 5px; }
+  .sat:active .rond { background: var(--accent); }
+  #etat { min-height: 20px; color: var(--doux); font-size: 14px; text-align: center; padding: 0 8px; }
+  #attente { color: var(--accent); font-size: 14px; text-align: center; min-height: 0; }
+  #mode { display: none; margin-top: 6px; color: var(--fond); background: var(--accent); border-radius: 20px; padding: 4px 12px; font-size: 14px; font-weight: 700; }
+  #installer {
+    display: none; margin-top: 8px; width: 100%; max-width: 560px; padding: 10px; font-size: 15px;
+    border-radius: 12px; border: 2px dashed var(--accent); background: transparent; color: var(--accent);
   }
+  #aide { display: none; margin-top: 6px; max-width: 560px; font-size: 13px; color: var(--doux); text-align: center; }
+
+  /* Bas : zone de texte réduite, collée en bas */
+  #bas { width: 100%; max-width: 560px; }
+  #texte { width: 100%; height: 74px; border-radius: 12px; border: 2px solid var(--carte); background: var(--carte); color: var(--texte); font: 16px/1.35 var(--police); padding: 10px; resize: none; }
   #texte::placeholder { color: var(--doux); }
-  .ligne { display: flex; gap: 10px; width: 100%; max-width: 560px; margin-top: 12px; }
-  .ligne button {
-    flex: 1; padding: 16px; font-size: 18px; font-weight: 700; border-radius: 12px; border: none;
-    touch-action: manipulation;
-  }
+  .ligne { display: flex; gap: 10px; width: 100%; margin-top: 8px; }
+  .ligne button { flex: 1; padding: 13px; font-size: 17px; font-weight: 700; border-radius: 12px; border: none; touch-action: manipulation; }
   #envoyer { background: var(--texte); color: var(--fond); flex: 2; }
   #envoyer:disabled { opacity: .4; }
   #effacer { background: transparent; color: var(--doux); border: 2px solid var(--carte); }
   #effacer.confirmer { color: var(--rouge); border-color: var(--rouge); }
-  #attente { margin-top: 10px; color: var(--accent); font-size: 15px; text-align: center; min-height: 20px; }
-  #installer {
-    display: none; margin-top: 12px; width: 100%; max-width: 560px; padding: 12px; font-size: 16px;
-    border-radius: 12px; border: 2px dashed var(--accent); background: transparent; color: var(--accent);
-  }
-  #aide { display: none; margin-top: 10px; max-width: 560px; font-size: 14px; color: var(--doux); text-align: center; }
-  #haut { display: flex; align-items: center; justify-content: space-between; width: 100%; max-width: 560px; }
-  .rond { width: 50px; height: 50px; border-radius: 50%; border: 2px solid var(--carte); background: transparent; font-size: 24px; line-height: 1; padding: 0; touch-action: manipulation; }
-  #vueAction { display: none; padding: 12px 18px 0; max-width: 640px; width: 100%; margin: 0 auto; }
-  #vueAction.visible { display: block; }
-  #faireBilan { width: 100%; padding: 13px; font-size: 17px; font-weight: 700; border-radius: 12px; background: transparent; color: var(--accent); border: 2px solid var(--accent); }
-  #faireBilan:disabled { opacity: .5; }
-  #vueEtat { color: var(--accent); font-size: 15px; margin-top: 8px; min-height: 0; }
-  #vueCorps details { margin-top: 14px; border: 1px solid var(--carte); border-radius: 10px; padding: 8px 12px; }
-  #vueCorps summary { color: var(--doux); font-size: 15px; cursor: pointer; }
-  #version { position: fixed; right: 8px; bottom: 4px; font-size: 11px; color: var(--doux); opacity: .7; }
-  /* Pages Bilan et Matin, affichées dans l'appli */
+
+  /* Feuilles qui montent du bas (« Plus » et satellites à venir) */
+  .voile { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.55); align-items: flex-end; justify-content: center; z-index: 8; }
+  .voile.ouvert { display: flex; }
+  .feuille { width: 100%; max-width: 560px; background: var(--fond); border-top: 2px solid var(--accent); border-radius: 18px 18px 0 0; padding: 16px 16px calc(18px + env(safe-area-inset-bottom)); }
+  .feuille h2 { margin: 0 0 12px; font-size: 17px; color: var(--accent); }
+  .grille { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 8px; }
+  .grille .sat { position: relative; transform: none; width: auto; }
+  .grille .sat .rond { width: 58px; }
+  .feuille p { color: var(--doux); font-size: 15px; line-height: 1.45; margin: 0 0 12px; }
+  .fermer { width: 100%; margin-top: 14px; padding: 12px; border-radius: 12px; border: 2px solid var(--carte); background: transparent; color: var(--texte); font-size: 16px; }
+  #version { margin-top: 12px; font-size: 11px; color: var(--doux); text-align: center; opacity: .7; }
+
+  /* Pages Bilan, Matin et Tri, affichées dans l'appli */
   #vue { display: none; position: fixed; inset: 0; background: var(--fond); flex-direction: column; z-index: 5; }
   #vue.ouverte { display: flex; }
   #vueHaut { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--carte); }
   #retour { background: transparent; border: 2px solid var(--carte); color: var(--texte); border-radius: 10px; font-size: 16px; padding: 8px 12px; }
   #vueTitre { flex: 1; color: var(--accent); font-weight: 700; font-size: 19px; }
+  #vueAction { display: none; padding: 12px 18px 0; max-width: 640px; width: 100%; margin: 0 auto; }
+  #vueAction.visible { display: block; }
+  #faireBilan { width: 100%; padding: 13px; font-size: 17px; font-weight: 700; border-radius: 12px; background: transparent; color: var(--accent); border: 2px solid var(--accent); }
+  #faireBilan:disabled { opacity: .5; }
+  #vueEtat { color: var(--accent); font-size: 15px; margin-top: 8px; min-height: 0; }
   #vueCorps { flex: 1; overflow-y: auto; padding: 4px 18px 20px; max-width: 640px; width: 100%; margin: 0 auto; font-size: 17px; line-height: 1.5; }
+  #vueCorps details { margin-top: 14px; border: 1px solid var(--carte); border-radius: 10px; padding: 8px 12px; }
+  #vueCorps summary { color: var(--doux); font-size: 15px; cursor: pointer; }
   #vueSous { color: var(--doux); font-size: 14px; margin: 10px 0 4px; }
   #vueCorps h2 { font-size: 18px; color: var(--accent); margin: 22px 0 6px; padding-top: 12px; border-top: 1px solid var(--carte); }
   #vueCorps ul, #vueCorps ol { margin: 0; padding-left: 22px; }
@@ -81,33 +103,52 @@
   #vueCorps p { margin: 6px 0; }
   #vueCorps strong { color: #FFE8A3; }
   #vueBas { padding: 10px 14px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--carte); }
+  #vueBas.cache { display: none; }
   #vueBoutons { display: flex; gap: 8px; max-width: 560px; margin: 0 auto; }
   #repondre { flex: 1; padding: 16px; font-size: 18px; font-weight: 700; border-radius: 12px; border: none; background: var(--accent); color: var(--fond); touch-action: manipulation; }
   #repondre.ecoute { background: var(--rouge); color: var(--texte); animation: pulse 1.4s infinite; }
   #vueEnvoyer { display: none; padding: 16px 14px; font-size: 16px; font-weight: 700; border-radius: 12px; border: none; background: var(--texte); color: var(--fond); }
   #vueEffacer { display: none; padding: 16px 12px; font-size: 16px; border-radius: 12px; border: 2px solid var(--carte); background: transparent; color: var(--doux); }
   #vueApercu { max-width: 560px; margin: 0 auto 6px; color: var(--doux); font-size: 13px; min-height: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #mode { display: none; margin-top: 6px; color: var(--fond); background: var(--accent); border-radius: 20px; padding: 4px 12px; font-size: 14px; font-weight: 700; }
 </style>
 </head>
 <body>
-  <div id="haut">
-    <button id="monMatin" class="rond" type="button" aria-label="Mon matin">☀️</button>
-    <h1>Note en vrac</h1>
-    <button id="monSoir" class="rond" type="button" aria-label="Mon bilan">🌙</button>
+  <div id="bandeau">
+    <img src="logo-tsc.png" alt="Terrain Sud Conseil">
+    <h1>Orbit</h1>
+    <span class="date" id="date"></span>
   </div>
-  <div id="mode"></div>
-  <div id="etat">Appuie sur le bouton et parle.</div>
-  <button id="micro" type="button">Dicter une note</button>
-  <textarea id="texte" placeholder="Ta note s'écrit ici. Tu peux aussi la taper ou la corriger."></textarea>
-  <div class="ligne">
-    <button id="effacer" type="button">Effacer</button>
-    <button id="envoyer" type="button" disabled>Envoyer</button>
+  <div id="milieu">
+    <div id="systeme">
+      <div id="orbite"></div>
+      <button id="micro" type="button">🎙️<br>Dicter</button>
+    </div>
+    <div id="mode"></div>
+    <div id="etat"></div>
+    <div id="attente"></div>
+    <button id="installer" type="button">📲 Mettre sur l'écran d'accueil</button>
+    <div id="aide">Pour l'écran d'accueil : ouvre cette page dans Chrome (pas dans une autre appli), puis menu ⋮ et « Ajouter à l'écran d'accueil ».</div>
   </div>
-  <div id="attente"></div>
-  <button id="installer" type="button">📲 Mettre sur l'écran d'accueil</button>
-  <div id="aide">Pour l'écran d'accueil : ouvre cette page dans Chrome (pas dans une autre appli), puis menu ⋮ et « Ajouter à l'écran d'accueil ».</div>
-  <div id="version">v2.3 · 20/12/2026</div>
+  <div id="bas">
+    <textarea id="texte" placeholder="Ta note s'écrit ici. Tu peux aussi la taper ou la corriger."></textarea>
+    <div class="ligne">
+      <button id="effacer" type="button">Effacer</button>
+      <button id="envoyer" type="button" disabled>Envoyer</button>
+    </div>
+  </div>
+
+  <div class="voile" id="voilePlus"><div class="feuille">
+    <h2>Autres satellites</h2>
+    <div class="grille" id="grillePlus"></div>
+    <button class="fermer" type="button" data-fermer>Fermer</button>
+    <div id="version">Orbit v3.0 · 21/12/2026</div>
+  </div></div>
+  <div class="voile" id="voileInfo"><div class="feuille">
+    <h2 id="infoTitre"></h2>
+    <p id="infoTexte"></p>
+    <button class="fermer" type="button" data-fermer>Fermer</button>
+  </div></div>
+
   <div id="vue">
     <div id="vueHaut"><button id="retour" type="button">← Retour</button><div id="vueTitre"></div></div>
     <div id="vueAction"><button id="faireBilan" type="button">🌙 Faire mon bilan</button><div id="vueEtat"></div></div>
@@ -159,8 +200,8 @@
     definitif = '';
     lancerReco();
     micro.classList.add('ecoute');
-    micro.textContent = 'J\'écoute… (appuie pour arrêter)';
-    etat.textContent = 'Parle normalement, les pauses ne coupent pas.';
+    micro.innerHTML = '⏺<br>J\'écoute…';
+    etat.textContent = 'Parle normalement. Appuie sur la planète pour arrêter.';
   }
   function lancerReco() {
     reco = new Reco();
@@ -210,7 +251,7 @@
   }
   function finEcoute() {
     micro.classList.remove('ecoute');
-    micro.textContent = 'Dicter une note';
+    micro.innerHTML = '🎙️<br>Dicter';
     if (texte.value.trim()) { etat.textContent = 'Vérifie, puis appuie sur Envoyer.'; }
     localStorage.setItem(CLE_BROUILLON, texte.value);
     majBouton();
@@ -257,7 +298,7 @@
     effacer.classList.remove('confirmer'); effacer.textContent = 'Effacer';
     if (veutEcouter) { arreter(); }
     texte.value = ''; localStorage.removeItem(CLE_BROUILLON); majBouton();
-    etat.textContent = 'Appuie sur le bouton et parle.';
+    etat.textContent = '';
   });
 
   texte.addEventListener('input', function () { localStorage.setItem(CLE_BROUILLON, texte.value); majBouton(); });
@@ -311,7 +352,8 @@
   var prefixe = '';
   var PAGES = {
     bilan: { titre: '📋 Mon bilan', bouton: '🎙️ Répondre au bilan', prefixe: 'Bilan, ', badge: '📋 Réponse au bilan', notion: PAGE_BILAN },
-    matin: { titre: '☀️ Mon matin', bouton: '🎙️ Une note pour ma journée', prefixe: 'Matin, ', badge: '☀️ Note pour ma journée', notion: 'https://www.notion.so/42bc6111d92181d4a6ddecd2588fb9ff' }
+    matin: { titre: '☀️ Mon matin', bouton: '🎙️ Une note pour ma journée', prefixe: 'Matin, ', badge: '☀️ Note pour ma journée', notion: 'https://www.notion.so/42bc6111d92181d4a6ddecd2588fb9ff' },
+    tri: { titre: '⚡ Trier mes notes', notion: 'https://www.notion.so/42bc6111d92181d4a6ddecd2588fb9ff' }
   };
   function echapper(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function enLigne(t) { return echapper(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>'); }
@@ -331,7 +373,21 @@
     return html;
   }
   function lireCache() { try { return JSON.parse(localStorage.getItem(CLE_AFFICHAGE) || '{}'); } catch (e) { return {}; } }
+  // Page Tri : le bouton, puis ce que le dernier tri a rangé (partie « Cette nuit, j'ai rangé » de la page Matin)
+  function dessinerTri(matin) {
+    var lien = '<p style="margin-top:28px;font-size:14px"><a href="' + PAGES.tri.notion + '" target="_blank" style="color:var(--doux)">Ouvrir ma journée dans Notion</a></p>';
+    var intro = '<p style="color:var(--doux)">Le tri range tout de suite tes notes dans Notion (tâches, idées, agenda, journaux) et remet ta journée à jour. Sinon, il passe tout seul chaque matin à 6 h 13.</p>';
+    if (!matin || !matin.texte) { vueCorps.innerHTML = intro + lien; return; }
+    var lignes = String(matin.texte).split('\n'), garde = [], dedans = false;
+    lignes.forEach(function (l) {
+      if (/^#{1,3}\s/.test(l.trim())) { dedans = /rang/i.test(l); }
+      if (dedans) { garde.push(l); }
+    });
+    var rapport = garde.length ? miseEnPage(garde.join('\n')) : '<p style="color:var(--doux)">Pas de rapport détaillé pour l\'instant.</p>';
+    vueCorps.innerHTML = intro + '<div id="vueSous">Dernier rangement · ' + echapper(matin.titre || '') + '</div>' + rapport + lien;
+  }
   function dessiner(type, info) {
+    if (type === 'tri') { dessinerTri(info); return; }
     var page = PAGES[type];
     var lien = '<p style="margin-top:28px;font-size:14px"><a href="' + page.notion + '" target="_blank" style="color:var(--doux)">Ouvrir dans Notion</a></p>';
     if (!info || !info.texte) {
@@ -355,13 +411,14 @@
     vueActuelle = type;
     var page = PAGES[type];
     vueTitre.textContent = page.titre;
-    repondre.textContent = page.bouton;
-    var cache = lireCache()[type];
+    var source = SOURCE[type];
+    var cache = lireCache()[source];
     dessiner(type, cache || { message: 'Chargement…' });
+    document.getElementById('vueBas').classList.toggle('cache', !page.prefixe);
     vue.classList.add('ouverte');
     vueCorps.scrollTop = 0;
     history.pushState({ vue: type }, '');
-    document.getElementById('vueAction').classList.add('visible');
+    document.getElementById('vueAction').classList.toggle('visible', !!LANCER[type]);
     majBoutonLancer();
     majVueDictee();
     rafraichir(type);
@@ -371,13 +428,14 @@
       .then(function (t) {
         var donnees = JSON.parse(t);
         localStorage.setItem(CLE_AFFICHAGE, JSON.stringify(donnees));
-        if (vueActuelle === type) { dessiner(type, donnees[type] || { message: 'Rien pour l\'instant.' }); }
+        if (vueActuelle === type) { dessiner(type, donnees[SOURCE[type]] || { message: 'Rien pour l\'instant.' }); }
         return donnees;
       })
       .catch(function (err) {
         if (vueActuelle === type) {
-          var c = lireCache()[type];
+          var c = lireCache()[SOURCE[type]];
           if (err && err.message === 'code faux') { dessiner(type, { message: 'Code faux : reviens en arrière et rouvre la page pour le retaper.' }); }
+          else if (type === 'tri') { dessiner(type, c); }
           else { dessiner(type, c ? { titre: c.titre, texte: c.texte, message: 'pas de réseau, dernière version' } : { message: 'Pas de réseau : réessaie plus tard.' }); }
         }
         return null;
@@ -389,12 +447,15 @@
   var vueEtat = document.getElementById('vueEtat');
   var LANCER = {
     bilan: { libelle: '🌙 Faire mon bilan', action: 'lancer', enCours: '⏳ Bilan en cours (3 à 5 minutes)', pret: '✅ Bilan prêt.', nom: 'Le bilan' },
-    matin: { libelle: '⚡ Trier maintenant', action: 'trier', enCours: '⏳ Tri en cours (3 à 5 minutes)', pret: '✅ Tri fait, ta journée est à jour.', nom: 'Le tri' }
+    tri: { libelle: '⚡ Trier maintenant', action: 'trier', enCours: '⏳ Tri en cours (3 à 5 minutes)', pret: '✅ Tri fait, ta journée est à jour.', nom: 'Le tri' }
   };
+  // Où lire le contenu de chaque page dans le Sheets : le tri réécrit la page Matin
+  var SOURCE = { bilan: 'bilan', matin: 'matin', tri: 'matin' };
+  localStorage.removeItem('nev:enCours:matin'); // ancien emplacement (v2)
   var suivis = {};
   function lireEnCours(type) { try { return JSON.parse(localStorage.getItem('nev:enCours:' + type) || 'null'); } catch (e) { return null; } }
   function majBoutonLancer() {
-    if (!vueActuelle) { return; }
+    if (!vueActuelle || !LANCER[vueActuelle]) { return; }
     var l = LANCER[vueActuelle];
     boutonLancer.textContent = l.libelle;
     var ec = lireEnCours(vueActuelle);
@@ -414,7 +475,7 @@
     clearTimeout(suivis[type]);
     suivis[type] = setTimeout(function () {
       rafraichir(type).then(function (d) {
-        if (d && d[type] && d[type].titre !== ec.titre) {
+        if (d && d[SOURCE[type]] && d[SOURCE[type]].titre !== ec.titre) {
           localStorage.removeItem('nev:enCours:' + type);
           if (vueActuelle === type) { vueEtat.textContent = LANCER[type].pret; }
           majBoutonLancer();
@@ -427,7 +488,7 @@
     var l = LANCER[type];
     boutonLancer.disabled = true;
     vueEtat.textContent = 'Lancement…';
-    var avant = (lireCache()[type] || {}).titre || '';
+    var avant = (lireCache()[SOURCE[type]] || {}).titre || '';
     appelScript({ action: l.action })
       .then(function (t) {
         if (t === 'ok') { localStorage.setItem('nev:enCours:' + type, JSON.stringify({ depuis: Date.now(), titre: avant })); suivre(type); }
@@ -438,7 +499,7 @@
         vueEtat.textContent = err && err.message === 'code faux' ? 'Code faux : réappuie et retape le code.' : 'Pas de réseau : réessaie plus tard.';
       });
   });
-  ['bilan', 'matin'].forEach(function (t) { if (lireEnCours(t)) { suivre(t); } });
+  ['bilan', 'tri'].forEach(function (t) { if (lireEnCours(t)) { suivre(t); } });
   function fermerVue() { if (ecouteVue) { arreterVue(); } vue.classList.remove('ouverte'); vueActuelle = null; }
   document.getElementById('retour').addEventListener('click', function () { history.back(); });
   window.addEventListener('popstate', function () { if (vue.classList.contains('ouverte')) { fermerVue(); } });
@@ -456,7 +517,7 @@
   var dictees = { bilan: '', matin: '' };
   var recoVue = null, ecouteVue = false, acquisVue = '', defVue = '';
   function majVueDictee() {
-    if (!vueActuelle) { return; }
+    if (!vueActuelle || !PAGES[vueActuelle].prefixe) { return; }
     var t = dictees[vueActuelle] || '';
     repondre.classList.toggle('ecoute', ecouteVue);
     repondre.textContent = ecouteVue ? '⏺ J\'écoute… (appuie pour arrêter)' : (t ? '🎙️ Continuer' : PAGES[vueActuelle].bouton);
@@ -517,8 +578,59 @@
     clearTimeout(minuteurVue); vueEffacer.textContent = '✕';
     if (vueActuelle) { dictees[vueActuelle] = ''; } majVueDictee();
   });
-  document.getElementById('monMatin').addEventListener('click', function () { ouvrir('matin'); });
-  document.getElementById('monSoir').addEventListener('click', function () { ouvrir('bilan'); });
+  // ---------- La planète et ses satellites ----------
+  // ouvre : page déjà branchée. Sinon, fiche « bientôt » qui dit ce que fera le satellite.
+  var ORBITE = [
+    { ic: '☀️', nom: 'Matin', ouvre: 'matin' },
+    { ic: '🧭', nom: 'Maintenant', txt: '« Je fais quoi maintenant ? » : 2 propositions selon l\'heure, ton bloc et ton énergie.' },
+    { ic: '✅', nom: 'Tâches', txt: 'Tes tâches Notion en direct : aujourd\'hui, en retard, cette semaine, par domaine. Cocher ou reporter d\'un appui.' },
+    { ic: '🗓️', nom: 'Semaine', txt: 'Tes blocs de la semaine, tes entraînements et ton agenda, à la suite, avec des filtres. Revue de la semaine le dimanche soir.' },
+    { ic: '🌙', nom: 'Bilan', ouvre: 'bilan' },
+    { ic: '⚡', nom: 'Trier', ouvre: 'tri' },
+    { ic: '🚀', nom: 'Projets', txt: 'Tes projets avec leur barre d\'avancement par blocs, et la prochaine étape de chacun.' },
+    { ic: '⋯', nom: 'Plus', plus: true }
+  ];
+  var PLUS = [
+    { ic: '💡', nom: 'Idées', txt: 'Ta boîte à idées Notion, triée par domaine.' },
+    { ic: '🔔', nom: 'Relances', txt: 'Les personnes dont tu attends une réponse, avec le nombre de jours. Le bilan te dit quand relancer.' },
+    { ic: '🤝', nom: 'Rendez-vous', txt: 'La fiche de préparation d\'un rendez-vous : derniers échanges, documents, décisions en attente, questions à poser.' },
+    { ic: '👥', nom: 'Équipe', txt: 'Espace commun (Stéphane, les Champions) : les tâches confiées à chacun et leur avancement.' },
+    { ic: '📊', nom: 'Bilans', txt: 'Tous les bilans : temps passé par domaine et par projet, revue de la semaine, énergie du mois, bilan mensuel de l\'appli.' },
+    { ic: '📰', nom: 'Veilles', txt: 'Ce que tes veilles automatiques ont trouvé (basket, clubs, IA, conseil…). Présentation à définir ensemble.' },
+    { ic: '🔁', nom: 'Habitudes', txt: 'Chant chaque jour, marche en forêt chaque semaine : le compteur de jours d\'affilée.' }
+  ];
+  var voilePlus = document.getElementById('voilePlus'), voileInfo = document.getElementById('voileInfo');
+  function fermerVoiles() { voilePlus.classList.remove('ouvert'); voileInfo.classList.remove('ouvert'); }
+  function creerSat(s, parent) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'sat' + (s.txt ? ' bientot' : '');
+    var rond = document.createElement('span'); rond.className = 'rond'; rond.textContent = s.ic;
+    var nom = document.createElement('span'); nom.className = 'nom'; nom.textContent = s.nom;
+    b.appendChild(rond); b.appendChild(nom);
+    b.addEventListener('click', function () {
+      if (s.plus) { voilePlus.classList.add('ouvert'); return; }
+      fermerVoiles();
+      if (s.ouvre) { ouvrir(s.ouvre); return; }
+      document.getElementById('infoTitre').textContent = s.ic + ' ' + s.nom + ' · bientôt';
+      document.getElementById('infoTexte').textContent = s.txt;
+      voileInfo.classList.add('ouvert');
+    });
+    parent.appendChild(b);
+    return b;
+  }
+  var systeme = document.getElementById('systeme');
+  ORBITE.forEach(function (s, i) {
+    var b = creerSat(s, systeme);
+    var angle = -Math.PI / 2 + i * 2 * Math.PI / ORBITE.length;
+    var r = 39; // rayon de l'orbite, en % de la largeur
+    b.style.left = (50 + r * Math.cos(angle)) + '%';
+    b.style.top = (50 + r * Math.sin(angle)) + '%';
+  });
+  var grille = document.getElementById('grillePlus');
+  PLUS.forEach(function (s) { creerSat(s, grille); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-fermer]'), function (b) { b.addEventListener('click', fermerVoiles); });
+  [voilePlus, voileInfo].forEach(function (v) { v.addEventListener('click', function (e) { if (e.target === v) { fermerVoiles(); } }); });
+  document.getElementById('date').textContent = new Date().toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
 
   // Au démarrage : brouillon éventuel et notes en attente
   texte.value = localStorage.getItem(CLE_BROUILLON) || '';
