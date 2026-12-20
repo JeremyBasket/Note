@@ -81,7 +81,12 @@
   #vueCorps p { margin: 6px 0; }
   #vueCorps strong { color: #FFE8A3; }
   #vueBas { padding: 10px 14px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--carte); }
-  #repondre { width: 100%; max-width: 560px; display: block; margin: 0 auto; padding: 16px; font-size: 18px; font-weight: 700; border-radius: 12px; border: none; background: var(--accent); color: var(--fond); }
+  #vueBoutons { display: flex; gap: 8px; max-width: 560px; margin: 0 auto; }
+  #repondre { flex: 1; padding: 16px; font-size: 18px; font-weight: 700; border-radius: 12px; border: none; background: var(--accent); color: var(--fond); touch-action: manipulation; }
+  #repondre.ecoute { background: var(--rouge); color: var(--texte); animation: pulse 1.4s infinite; }
+  #vueEnvoyer { display: none; padding: 16px 14px; font-size: 16px; font-weight: 700; border-radius: 12px; border: none; background: var(--texte); color: var(--fond); }
+  #vueEffacer { display: none; padding: 16px 12px; font-size: 16px; border-radius: 12px; border: 2px solid var(--carte); background: transparent; color: var(--doux); }
+  #vueApercu { max-width: 560px; margin: 0 auto 6px; color: var(--doux); font-size: 13px; min-height: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #mode { display: none; margin-top: 6px; color: var(--fond); background: var(--accent); border-radius: 20px; padding: 4px 12px; font-size: 14px; font-weight: 700; }
 </style>
 </head>
@@ -102,12 +107,15 @@
   <div id="attente"></div>
   <button id="installer" type="button">📲 Mettre sur l'écran d'accueil</button>
   <div id="aide">Pour l'écran d'accueil : ouvre cette page dans Chrome (pas dans une autre appli), puis menu ⋮ et « Ajouter à l'écran d'accueil ».</div>
-  <div id="version">v2.2 · 15/12/2026</div>
+  <div id="version">v2.3 · 20/12/2026</div>
   <div id="vue">
     <div id="vueHaut"><button id="retour" type="button">← Retour</button><div id="vueTitre"></div></div>
     <div id="vueAction"><button id="faireBilan" type="button">🌙 Faire mon bilan</button><div id="vueEtat"></div></div>
     <div id="vueCorps"></div>
-    <div id="vueBas"><button id="repondre" type="button"></button></div>
+    <div id="vueBas">
+      <div id="vueApercu"></div>
+      <div id="vueBoutons"><button id="repondre" type="button"></button><button id="vueEnvoyer" type="button">Envoyer</button><button id="vueEffacer" type="button" aria-label="Effacer">✕</button></div>
+    </div>
   </div>
 
 <script>
@@ -355,6 +363,7 @@
     history.pushState({ vue: type }, '');
     document.getElementById('vueAction').classList.add('visible');
     majBoutonLancer();
+    majVueDictee();
     rafraichir(type);
   }
   function rafraichir(type) {
@@ -379,8 +388,8 @@
   var boutonLancer = document.getElementById('faireBilan');
   var vueEtat = document.getElementById('vueEtat');
   var LANCER = {
-    bilan: { libelle: '🌙 Faire mon bilan', action: 'lancer', enCours: '⏳ Bilan en cours… (3 à 5 minutes, tu peux fermer l\'appli)', pret: '✅ Bilan prêt.', nom: 'Le bilan' },
-    matin: { libelle: '⚡ Trier maintenant', action: 'trier', enCours: '⏳ Tri en cours… (3 à 5 minutes, tu peux fermer l\'appli)', pret: '✅ Tri fait, ta journée est à jour.', nom: 'Le tri' }
+    bilan: { libelle: '🌙 Faire mon bilan', action: 'lancer', enCours: '⏳ Bilan en cours (3 à 5 minutes)', pret: '✅ Bilan prêt.', nom: 'Le bilan' },
+    matin: { libelle: '⚡ Trier maintenant', action: 'trier', enCours: '⏳ Tri en cours (3 à 5 minutes)', pret: '✅ Tri fait, ta journée est à jour.', nom: 'Le tri' }
   };
   var suivis = {};
   function lireEnCours(type) { try { return JSON.parse(localStorage.getItem('nev:enCours:' + type) || 'null'); } catch (e) { return null; } }
@@ -430,7 +439,7 @@
       });
   });
   ['bilan', 'matin'].forEach(function (t) { if (lireEnCours(t)) { suivre(t); } });
-  function fermerVue() { vue.classList.remove('ouverte'); vueActuelle = null; }
+  function fermerVue() { if (ecouteVue) { arreterVue(); } vue.classList.remove('ouverte'); vueActuelle = null; }
   document.getElementById('retour').addEventListener('click', function () { history.back(); });
   window.addEventListener('popstate', function () { if (vue.classList.contains('ouverte')) { fermerVue(); } });
   function choisirMode(type) {
@@ -440,11 +449,73 @@
     modeBadge.style.display = 'inline-block';
     document.getElementById('annulerMode').addEventListener('click', function () { choisirMode(null); });
   }
+  // ---------- Dictée DANS la page (on reste sur le bilan ou le matin pour lire en parlant) ----------
+  var vueEnvoyer = document.getElementById('vueEnvoyer');
+  var vueEffacer = document.getElementById('vueEffacer');
+  var vueApercu = document.getElementById('vueApercu');
+  var dictees = { bilan: '', matin: '' };
+  var recoVue = null, ecouteVue = false, acquisVue = '', defVue = '';
+  function majVueDictee() {
+    if (!vueActuelle) { return; }
+    var t = dictees[vueActuelle] || '';
+    repondre.classList.toggle('ecoute', ecouteVue);
+    repondre.textContent = ecouteVue ? '⏺ J\'écoute… (appuie pour arrêter)' : (t ? '🎙️ Continuer' : PAGES[vueActuelle].bouton);
+    vueEnvoyer.style.display = (!ecouteVue && t) ? 'block' : 'none';
+    vueEffacer.style.display = (!ecouteVue && t) ? 'block' : 'none';
+    vueApercu.textContent = t ? '« …' + t.slice(-70) + ' »' : '';
+  }
+  function lancerRecoVue(type) {
+    recoVue = new Reco();
+    recoVue.lang = 'fr-FR'; recoVue.continuous = true; recoVue.interimResults = true;
+    recoVue.onresult = function (ev) {
+      var prov = '';
+      for (var i = ev.resultIndex; i < ev.results.length; i++) {
+        var r = ev.results[i];
+        if (r.isFinal) { defVue = joindre(defVue, r[0].transcript); } else { prov += r[0].transcript; }
+      }
+      dictees[type] = joindre(joindre(acquisVue, defVue), prov);
+      majVueDictee();
+    };
+    recoVue.onerror = function (ev) {
+      if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed' || ev.error === 'network') {
+        ecouteVue = false; vueEtat.textContent = ev.error === 'network' ? 'Pas de réseau pour la dictée.' : 'Micro refusé : autorise le micro pour cette page.';
+      }
+    };
+    recoVue.onend = function () {
+      if (ecouteVue) { acquisVue = joindre(acquisVue, defVue); defVue = ''; dictees[type] = acquisVue; try { lancerRecoVue(type); return; } catch (e) {} }
+      ecouteVue = false; majVueDictee();
+    };
+    try { recoVue.start(); } catch (e) {}
+  }
+  function arreterVue() {
+    ecouteVue = false;
+    if (recoVue) { recoVue.onresult = null; recoVue.onend = null; recoVue.onerror = null; try { recoVue.abort(); } catch (e) {} recoVue = null; }
+    acquisVue = ''; defVue = '';
+    majVueDictee();
+  }
   repondre.addEventListener('click', function () {
-    var type = vueActuelle;
-    history.back();
-    choisirMode(type);
-    if (!veutEcouter) { demarrer(); }
+    var type = vueActuelle; if (!type) { return; }
+    if (ecouteVue) { arreterVue(); return; }
+    if (!Reco) { vueEtat.textContent = 'Dictée indisponible ici.'; return; }
+    ecouteVue = true; acquisVue = dictees[type] || ''; defVue = '';
+    lancerRecoVue(type);
+    majVueDictee();
+  });
+  vueEnvoyer.addEventListener('click', function () {
+    var type = vueActuelle; if (!type) { return; }
+    var note = (dictees[type] || '').trim(); if (!note) { return; }
+    var pre = PAGES[type].prefixe;
+    if (note.toLowerCase().indexOf(pre.slice(0, -2).toLowerCase()) !== 0) { note = pre + note; }
+    var liste = lireAttente(); liste.push(note); ecrireAttente(liste);
+    dictees[type] = ''; majVueDictee();
+    vueEtat.textContent = type === 'bilan' ? '✅ Réponse envoyée, elle sera appliquée au prochain tri.' : '✅ Note envoyée.';
+    viderAttente();
+  });
+  var minuteurVue = null;
+  vueEffacer.addEventListener('click', function () {
+    if (vueEffacer.textContent !== 'Sûr ?') { vueEffacer.textContent = 'Sûr ?'; minuteurVue = setTimeout(function () { vueEffacer.textContent = '✕'; }, 2500); return; }
+    clearTimeout(minuteurVue); vueEffacer.textContent = '✕';
+    if (vueActuelle) { dictees[vueActuelle] = ''; } majVueDictee();
   });
   document.getElementById('monMatin').addEventListener('click', function () { ouvrir('matin'); });
   document.getElementById('monSoir').addEventListener('click', function () { ouvrir('bilan'); });
