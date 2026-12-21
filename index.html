@@ -135,13 +135,47 @@
   #toast button { background: none; border: none; color: #1B6B4A; font-weight: 800; font-size: 15px; padding: 0; }
   .choix-report { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .choix-report button { padding: 14px 8px; border-radius: 12px; border: 2px solid var(--accent); background: transparent; color: var(--accent); font-size: 16px; font-weight: 700; }
+  .entete-semaine { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+  .entete-semaine button { width: 44px; height: 38px; border-radius: 10px; border: 2px solid var(--carte); background: transparent; color: var(--texte); font-size: 18px; }
+  .entete-semaine b { color: var(--accent); }
+  .jour { font-size: 16px; color: var(--accent); font-weight: 700; margin: 20px 0 4px; padding-top: 10px; border-top: 1px solid var(--carte); }
+  .jour.auj { color: #FFE8A3; }
+  .ligne-ev { display: flex; gap: 10px; padding: 6px 0; font-size: 15px; line-height: 1.3; }
+  .ligne-ev .h { flex: none; width: 54px; color: var(--doux); font-size: 13px; padding-top: 2px; }
+  .ligne-ev .t { flex: 1; min-width: 0; }
+  .ligne-ev .tag { font-size: 12px; color: var(--doux); }
+  .ligne-ev.bloc .t { color: #D8F0E2; }
+  .ligne-ev.passe { opacity: .55; }
+  .encart { background: var(--carte); border-radius: 12px; padding: 10px 14px; margin: 12px 0; }
+  .encart h3 { margin: 2px 0 6px; font-size: 15px; color: var(--accent); }
+  .encart.alerte { border: 2px solid #E8A33D; }
+  .petit { font-size: 13px; color: var(--doux); }
+  .bouton-ligne { display: inline-block; margin: 6px 6px 0 0; padding: 8px 12px; border-radius: 10px; border: 2px solid var(--accent); background: transparent; color: var(--accent); font-size: 14px; font-weight: 700; text-decoration: none; }
+  .barre-dom { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 14px; }
+  .barre-dom .n { width: 120px; flex: none; color: var(--doux); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .barre-dom .b { flex: 1; height: 10px; border-radius: 5px; background: rgba(255,255,255,.1); overflow: hidden; }
+  .barre-dom .b span { display: block; height: 100%; background: var(--accent); }
+  .barre-dom .v { width: 34px; text-align: right; }
+  .points { display: flex; gap: 4px; margin-top: 6px; flex-wrap: wrap; }
+  .points span { width: 16px; height: 16px; border-radius: 50%; background: rgba(255,255,255,.1); }
+  .points span.oui { background: var(--accent); }
+  .habitude { display: flex; align-items: center; gap: 12px; }
+  .habitude .ic { font-size: 30px; }
+  .habitude .quoi { flex: 1; }
+  .gros-coche { padding: 12px 14px; border-radius: 12px; border: 2px solid var(--accent); background: transparent; color: var(--accent); font-size: 15px; font-weight: 700; }
+  .gros-coche.oui { background: var(--accent); color: var(--fond); }
+  #energie { display: none; margin-top: 10px; }
+  #energie.visible { display: block; }
+  #energie .choix { display: flex; gap: 8px; margin-top: 4px; }
+  #energie button { flex: 1; font-size: 26px; padding: 6px 0; border-radius: 12px; border: 2px solid var(--carte); background: transparent; }
+  #energie button.oui { border-color: var(--accent); background: rgba(201,168,76,.25); }
   #vueApercu { max-width: 560px; margin: 0 auto 6px; color: var(--doux); font-size: 13px; min-height: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>
 </head>
 <body>
   <div id="bandeau">
     <img src="logo-tsc.png" alt="Terrain Sud Conseil">
-    <h1>Orbit<small id="versionHaut">v3.2 · 21/12</small></h1>
+    <h1>Orbit<small id="versionHaut">v3.3 · 21/12</small></h1>
     <span class="date" id="date"></span>
   </div>
   <div id="milieu">
@@ -167,7 +201,7 @@
     <button class="fermer" type="button" data-fermer>Fermer</button>
     <button id="installer" type="button">📲 Mettre sur l'écran d'accueil</button>
     <div id="aide">Pour l'écran d'accueil : ouvre cette page dans Chrome (pas dans une autre appli), puis menu ⋮ et « Ajouter à l'écran d'accueil ».</div>
-    <div id="version">Orbit v3.2 · 21/12/2026</div>
+    <div id="version">Orbit v3.3 · 21/12/2026</div>
   </div></div>
   <div class="voile" id="voileInfo"><div class="feuille">
     <h2 id="infoTitre"></h2>
@@ -185,7 +219,8 @@
 
   <div id="vue">
     <div id="vueHaut"><button id="retour" type="button">← Retour</button><div id="vueTitre"></div></div>
-    <div id="vueAction"><button id="faireBilan" type="button">🌙 Faire mon bilan</button><div id="vueEtat"></div></div>
+    <div id="vueAction"><button id="faireBilan" type="button">🌙 Faire mon bilan</button><div id="vueEtat"></div>
+      <div id="energie"><div class="petit">Mon énergie ce soir :</div><div class="choix"><button type="button" data-v="1">😴</button><button type="button" data-v="2">😐</button><button type="button" data-v="3">🙂</button><button type="button" data-v="4">🔥</button></div></div></div>
     <div id="vueCorps"></div>
     <div id="vueBas">
       <div id="vueApercu"></div>
@@ -390,7 +425,14 @@
     tri: { titre: '⚡ Trier mes notes', notion: 'https://www.notion.so/42bc6111d92181d4a6ddecd2588fb9ff' },
     taches: { titre: '✅ Mes tâches', notion: 'https://www.notion.so/428c6111d92181379cb5fc781f423b04', liste: true },
     projets: { titre: '🚀 Mes projets', notion: 'https://www.notion.so/428c6111d921817bb71cff5a67828d61', liste: true },
-    idees: { titre: '💡 Mes idées', notion: 'https://www.notion.so/428c6111d921816aa161dcde2a549150', liste: true }
+    idees: { titre: '💡 Mes idées', notion: 'https://www.notion.so/428c6111d921816aa161dcde2a549150', liste: true },
+    semaine: { titre: '🗓️ Ma semaine', notion: 'https://www.notion.so/436c6111d9218121b970dff6f3c58a79', liste: true },
+    maintenant: { titre: '🧭 Je fais quoi maintenant ?', liste: true },
+    relances: { titre: '🔔 Mes relances', notion: 'https://www.notion.so/428c6111d92181379cb5fc781f423b04', liste: true },
+    rdv: { titre: '🤝 Mes rendez-vous', liste: true },
+    bilans: { titre: '📊 Mes bilans', liste: true },
+    veilles: { titre: '📰 Mes veilles', notion: 'https://www.notion.so/428c6111d92181dc9af2d041d4b018b8', liste: true },
+    habitudes: { titre: '🔁 Mes habitudes', liste: true }
   };
   function echapper(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function enLigne(t) { return echapper(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>'); }
@@ -429,6 +471,7 @@
     var lien = '<p style="margin-top:28px;font-size:14px"><a href="' + page.notion + '" target="_blank" style="color:var(--doux)">Ouvrir dans Notion</a></p>';
     if (!info || !info.texte) {
       vueCorps.innerHTML = '<div id="vueSous">' + echapper(info && info.message || 'Chargement…') + '</div>' + lien;
+      if (type === 'matin') { placerJournee(); }
       return;
     }
     var corps = miseEnPage(info.texte);
@@ -438,6 +481,7 @@
       return;
     }
     vueCorps.innerHTML = '<div id="vueSous">' + sous + '</div>' + corps + lien;
+    if (type === 'matin') { placerJournee(); }
   }
   function estDuJour(titre) {
     var d = new Date();
@@ -449,6 +493,8 @@
     var page = PAGES[type];
     vueTitre.textContent = page.titre;
     if (page.liste) {
+      if (type === 'semaine') { decalageSemaine = 0; }
+      document.getElementById('energie').classList.remove('visible');
       document.getElementById('vueBas').classList.add('cache');
       document.getElementById('vueAction').classList.remove('visible');
       vue.classList.add('ouverte');
@@ -467,6 +513,9 @@
     document.getElementById('vueAction').classList.toggle('visible', !!LANCER[type]);
     majBoutonLancer();
     majVueDictee();
+    document.getElementById('energie').classList.toggle('visible', type === 'bilan');
+    majEnergie();
+    if (type === 'matin') { chargerJournee(); }
     rafraichir(type);
   }
   function rafraichir(type) {
@@ -628,9 +677,9 @@
   // ouvre : page déjà branchée. Sinon, fiche « bientôt » qui dit ce que fera le satellite.
   var ORBITE = [
     { ic: '☀️', nom: 'Matin', ouvre: 'matin' },
-    { ic: '🧭', nom: 'Maintenant', txt: '« Je fais quoi maintenant ? » : 2 propositions selon l\'heure, ton bloc et ton énergie.' },
+    { ic: '🧭', nom: 'Maintenant', ouvre: 'maintenant' },
     { ic: '✅', nom: 'Tâches', ouvre: 'taches' },
-    { ic: '🗓️', nom: 'Semaine', txt: 'Tes blocs de la semaine, tes entraînements et ton agenda, à la suite, avec des filtres. Revue de la semaine le dimanche soir.' },
+    { ic: '🗓️', nom: 'Semaine', ouvre: 'semaine' },
     { ic: '🌙', nom: 'Bilan', ouvre: 'bilan' },
     { ic: '⚡', nom: 'Trier', ouvre: 'tri' },
     { ic: '🚀', nom: 'Projets', ouvre: 'projets' },
@@ -638,12 +687,12 @@
   ];
   var PLUS = [
     { ic: '💡', nom: 'Idées', ouvre: 'idees' },
-    { ic: '🔔', nom: 'Relances', txt: 'Les personnes dont tu attends une réponse, avec le nombre de jours. Le bilan te dit quand relancer.' },
-    { ic: '🤝', nom: 'Rendez-vous', txt: 'La fiche de préparation d\'un rendez-vous : derniers échanges, documents, décisions en attente, questions à poser.' },
+    { ic: '🔔', nom: 'Relances', ouvre: 'relances' },
+    { ic: '🤝', nom: 'Rendez-vous', ouvre: 'rdv' },
     { ic: '👥', nom: 'Équipe', txt: 'Espace commun (Stéphane, les Champions) : les tâches confiées à chacun et leur avancement.' },
-    { ic: '📊', nom: 'Bilans', txt: 'Tous les bilans : temps passé par domaine et par projet, revue de la semaine, énergie du mois, bilan mensuel de l\'appli.' },
-    { ic: '📰', nom: 'Veilles', txt: 'Ce que tes veilles automatiques ont trouvé (basket, clubs, IA, conseil…). Présentation à définir ensemble.' },
-    { ic: '🔁', nom: 'Habitudes', txt: 'Chant chaque jour, marche en forêt chaque semaine : le compteur de jours d\'affilée.' }
+    { ic: '📊', nom: 'Bilans', ouvre: 'bilans' },
+    { ic: '📰', nom: 'Veilles', ouvre: 'veilles' },
+    { ic: '🔁', nom: 'Habitudes', ouvre: 'habitudes' }
   ];
   var voilePlus = document.getElementById('voilePlus'), voileInfo = document.getElementById('voileInfo');
   function fermerVoiles() { voilePlus.classList.remove('ouvert'); voileInfo.classList.remove('ouvert'); document.getElementById('voileReport').classList.remove('ouvert'); }
@@ -694,21 +743,33 @@
   }
   function lireListe(type) { try { return JSON.parse(localStorage.getItem('nev:liste:' + type) || 'null'); } catch (e) { return null; } }
   // Le nouveau code du script (v4) et la clé Notion sont-ils en place ? (l'ancien script lancerait un bilan à la place)
-  function scriptPret() {
+  // min : version du script nécessaire (4 = tâches, projets, idées ; 5 = tout le reste)
+  function scriptPret(min) {
+    min = min || 5;
     var c = lireCache();
-    if (c.v >= 4 && c.notion) { return Promise.resolve(true); }
+    if (c.v >= min && c.notion) { return Promise.resolve(true); }
     return appelScript({ action: 'lire' }).then(function (t) {
       var d = JSON.parse(t); localStorage.setItem(CLE_AFFICHAGE, JSON.stringify(d));
-      return d.v >= 4 && d.notion ? true : (d.v >= 4 ? 'cle' : 'script');
+      return d.v >= min && d.notion ? true : (d.v >= min ? 'cle' : 'script');
+    });
+  }
+  // Appel d'une action du script (réponse JSON), seulement si le script est assez récent
+  function appel(action, extra, min) {
+    return scriptPret(min).then(function (pret) {
+      if (pret !== true) { throw new Error(pret); }
+      var corps = { action: action }; for (var k in (extra || {})) { corps[k] = extra[k]; }
+      return appelScript(corps);
+    }).then(function (t) {
+      var d = JSON.parse(t); if (d.erreur) { throw new Error(d.erreur); } return d;
     });
   }
   function ouvrirListe(type) {
-    var cache = lireListe(type);
+    var cache = (type === 'semaine' && decalageSemaine) ? null : lireListe(type);
     if (cache) { dessinerListe(type, cache, 'mise à jour…'); } else { message('Chargement…'); }
     chargerListe(type).catch(function (err) {
       if (vueActuelle !== type) { return; }
       var m = err && err.message;
-      if (m === 'script') { message('Il faut d\'abord coller le nouveau code du script Google (je te l\'ai envoyé dans Claude).'); }
+      if (m === 'script') { message('Il faut d\'abord coller le nouveau code du script Google (v5, je te l\'ai envoyé dans Claude).'); }
       else if (m === 'cle') { message('Il manque la clé Notion dans le script Google (ligne NOTION).'); }
       else if (m === 'code faux') { message('Code faux : reviens en arrière et rouvre la page pour le retaper.'); }
       else if (cache) { dessinerListe(type, cache, 'pas de réseau, dernière version'); }
@@ -716,14 +777,9 @@
     });
   }
   function chargerListe(type) {
-    return scriptPret().then(function (pret) {
-      if (pret !== true) { throw new Error(pret); }
-      return appelScript({ action: type });
-    }).then(function (t) {
-      var d = JSON.parse(t);
-      if (d.erreur) { throw new Error(d.erreur); }
-      localStorage.setItem('nev:liste:' + type, JSON.stringify(d));
-      if (type === 'taches') { majPastille(d); }
+    return (CHARGEURS[type] || function () { return appel(type, null, 4); })().then(function (d) {
+      if (!(type === 'semaine' && decalageSemaine)) { localStorage.setItem('nev:liste:' + type, JSON.stringify(d)); }
+      if (type === 'taches' || type === 'relances') { majPastille(d); }
       if (vueActuelle === type) { dessinerListe(type, d, ''); }
       return d;
     });
@@ -731,10 +787,8 @@
   function dessinerListe(type, d, note) {
     vueCorps.innerHTML = '';
     if (note) { var n = el('div', '', note); n.id = 'vueSous'; vueCorps.appendChild(n); }
-    if (type === 'taches') { dessinerTaches(d); }
-    else if (type === 'projets') { dessinerProjets(d); }
-    else { dessinerIdees(d); }
-    vueCorps.appendChild(lienNotion(type));
+    DESSINS[type](d);
+    if (PAGES[type].notion) { vueCorps.appendChild(lienNotion(type)); }
   }
 
   // Dates (heure du téléphone)
@@ -750,6 +804,7 @@
     return 'Plus tard';
   }
   function majPastille(d) {
+    majPastilleRelances(d);
     var auj = isoLocal(new Date()), n = 0;
     (d.taches || []).forEach(function (t) { var g = groupeDate(t.echeance, auj); if (g === 'En retard' || g === 'Aujourd\'hui') { n++; } });
     var b = document.querySelector('.sat[data-ouvre="taches"]'); if (!b) { return; }
@@ -805,10 +860,11 @@
         var res = JSON.parse(r); if (res.erreur) { throw new Error(res.erreur); }
         d.taches = d.taches.filter(function (x) { return x.id !== t.id; });
         localStorage.setItem('nev:liste:taches', JSON.stringify(d)); majPastille(d);
+        if (vueActuelle !== 'taches') { li.remove(); }
         montrerToast('✅ Cochée dans Notion', function () {
           appelScript({ action: 'decocher', id: t.id }).then(function () {
             d.taches.push(t); localStorage.setItem('nev:liste:taches', JSON.stringify(d)); majPastille(d);
-            if (vueActuelle === 'taches') { dessinerListe('taches', d, ''); }
+            if (vueActuelle) { ouvrirListe(vueActuelle); }
             montrerToast('↩️ Remise à faire');
           });
         });
@@ -837,7 +893,7 @@
       b.addEventListener('click', function () {
         fermerVoiles();
         var avant = t.echeance;
-        t.echeance = c[1]; dessinerListe('taches', d, '');
+        t.echeance = c[1]; if (vueActuelle === 'taches') { dessinerListe('taches', d, ''); }
         appelScript({ action: 'reporter', id: t.id, date: c[1] }).then(function (r) {
           var res = JSON.parse(r); if (res.erreur) { throw new Error(res.erreur); }
           localStorage.setItem('nev:liste:taches', JSON.stringify(d)); majPastille(d);
@@ -902,9 +958,424 @@
     });
     if (!(d.idees || []).length) { vueCorps.appendChild(el('p', '', 'Boîte à idées vide.')); }
   }
+  // ================= Satellites v3.3 : Semaine, Maintenant, Relances, Rendez-vous, Bilans, Veilles, Habitudes, Matin =================
+  function heure(isoDT) { return isoDT && isoDT.length > 10 ? isoDT.slice(11, 16).replace(':', 'h') : ''; }
+  function lundiDe(iso, decalage) {
+    var d = new Date(iso + 'T12:00:00'); var j = (d.getDay() + 6) % 7;
+    d.setDate(d.getDate() - j + 7 * (decalage || 0)); return isoLocal(d);
+  }
+  var decalageSemaine = 0;
+  var ICONE_MOMENT = { 'Matin': '🌅', 'Après-midi': '🌤️', 'Soir': '🌙' };
+  var ORDRE_MOMENT = { 'Matin': 1, 'Après-midi': 2, 'Soir': 3 };
+  var ICONE_FAMILLE = { 'Basket': '🏀', 'Perso': '📅', 'Formation': '🎓', 'Fériés': '🎉' };
+  function ligneEv(h, texte, tag, classe) {
+    var l = el('div', 'ligne-ev' + (classe ? ' ' + classe : ''));
+    l.appendChild(el('div', 'h', h));
+    var t = el('div', 't', texte); if (tag) { t.appendChild(el('div', 'tag', tag)); }
+    l.appendChild(t); return l;
+  }
+  function etatBloc(b) { return b.fait ? '✅ ' : b.moitie ? '◐ ' : ''; }
+  function tachesCache() { var c = lireListe('taches'); return c && c.taches ? c.taches : []; }
+  function score(t, auj) {
+    var s = 0, e = t.echeance ? t.echeance.slice(0, 10) : null;
+    if (e && e < auj) { s += 3; } else if (e === auj) { s += 2; }
+    if (t.urgent) { s += 2; } if (t.important) { s += 1; }
+    if (t.statut === 'En attente') { s -= 5; }
+    return s;
+  }
+
+  var CHARGEURS = {
+    relances: function () { return appel('taches', null, 5).then(function (d) { localStorage.setItem('nev:liste:taches', JSON.stringify(d)); majPastille(d); return d; }); },
+    semaine: function () { return appel('semaine', { debut: lundiDe(isoLocal(new Date()), decalageSemaine), jours: 7 }); },
+    rdv: function () { return appel('semaine', { debut: isoLocal(new Date()), jours: 14 }); },
+    maintenant: function () {
+      return Promise.all([appel('taches', null, 5), appel('semaine', { debut: isoLocal(new Date()), jours: 1 })]).then(function (r) {
+        localStorage.setItem('nev:liste:taches', JSON.stringify(r[0])); majPastille(r[0]);
+        return { taches: r[0].taches, jour: r[1] };
+      });
+    },
+    veilles: function () { return appel('veilles'); },
+    bilans: function () { return appel('bilans'); },
+    habitudes: function () { return appel('habitudes'); }
+  };
+
+  // ---------- 🗓️ Semaine ----------
+  var filtreSemaine = 'Tout';
+  function dessinerSemaine(d) {
+    var auj = isoLocal(new Date());
+    var nav = el('div', 'entete-semaine');
+    var av = el('button', '', '◀'), ap = el('button', '', '▶'); av.type = ap.type = 'button';
+    var fin = plusJours(d.debut, 6);
+    var titre = el('div'); titre.appendChild(el('b', '', decalageSemaine === 0 ? 'Cette semaine' : decalageSemaine === 1 ? 'Semaine prochaine' : decalageSemaine === -1 ? 'Semaine dernière' : 'Semaine'));
+    titre.appendChild(el('div', 'petit', dateCourte(d.debut) + ' → ' + dateCourte(fin)));
+    av.addEventListener('click', function () { decalageSemaine--; message('Chargement…'); ouvrirListe('semaine'); });
+    ap.addEventListener('click', function () { decalageSemaine++; message('Chargement…'); ouvrirListe('semaine'); });
+    nav.appendChild(av); nav.appendChild(titre); nav.appendChild(ap); vueCorps.appendChild(nav);
+    var filtres = el('div', 'filtres');
+    ['Tout', 'Blocs', 'Agenda', 'Basket', 'Tâches'].forEach(function (f) {
+      var b = el('button', f === filtreSemaine ? 'actif' : '', f); b.type = 'button'; b.style.fontSize = '13px';
+      b.addEventListener('click', function () { filtreSemaine = f; dessinerListe('semaine', d, ''); });
+      filtres.appendChild(b);
+    });
+    vueCorps.appendChild(filtres);
+    // Revue de la semaine : blocs faits sur les blocs déjà passés
+    var passes = d.blocs.filter(function (b) { return b.jour && b.jour.slice(0, 10) <= auj; });
+    if (passes.length) {
+      var faits = passes.reduce(function (n, b) { return n + (b.fait ? 1 : b.moitie ? 0.5 : 0); }, 0);
+      var enc = el('div', 'encart'); enc.appendChild(el('h3', '', '📋 Revue'));
+      enc.appendChild(el('div', '', 'Blocs faits : ' + String(faits).replace('.', ',') + ' sur ' + passes.length + ' déjà passés · ' + d.blocs.length + ' prévus en tout.'));
+      vueCorps.appendChild(enc);
+    }
+    var taches = tachesCache();
+    for (var i = 0; i < 7; i++) {
+      var jour = plusJours(d.debut, i), contenu = [];
+      if (filtreSemaine === 'Tout' || filtreSemaine === 'Blocs') {
+        d.blocs.filter(function (b) { return b.jour && b.jour.slice(0, 10) === jour; })
+          .sort(function (a, b) { return (ORDRE_MOMENT[a.moment] || 9) - (ORDRE_MOMENT[b.moment] || 9); })
+          .forEach(function (b) { contenu.push(ligneEv(ICONE_MOMENT[b.moment] || '🧱', etatBloc(b) + (b.titre || ''), b.domaine || '', 'bloc')); });
+      }
+      if (filtreSemaine !== 'Blocs' && filtreSemaine !== 'Tâches') {
+        d.evenements.filter(function (e) {
+          return e.debut.slice(0, 10) <= jour && (e.journee ? e.fin.slice(0, 10) > jour || e.debut.slice(0, 10) === jour : e.debut.slice(0, 10) === jour) &&
+            (filtreSemaine !== 'Basket' || e.famille === 'Basket');
+        }).forEach(function (e) {
+          var passe = !e.journee && e.fin < isoLocal(new Date()) + 'T' + new Date().toTimeString().slice(0, 5);
+          contenu.push(ligneEv(e.journee ? 'journée' : heure(e.debut), (ICONE_FAMILLE[e.famille] || '📅') + ' ' + e.titre, e.agenda + (e.lieu ? ' · ' + e.lieu : ''), passe ? 'passe' : ''));
+        });
+      }
+      if (filtreSemaine === 'Tout' || filtreSemaine === 'Tâches') {
+        taches.filter(function (t) { return t.echeance && t.echeance.slice(0, 10) === jour; })
+          .forEach(function (t) { contenu.push(ligneEv('tâche', '▫️ ' + t.titre, t.domaine || '')); });
+      }
+      var tj = el('div', 'jour' + (jour === auj ? ' auj' : ''), new Date(jour + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + (jour === auj ? ' · aujourd\'hui' : ''));
+      vueCorps.appendChild(tj);
+      if (!contenu.length) { vueCorps.appendChild(el('div', 'petit', 'Rien de prévu.')); }
+      contenu.forEach(function (c) { vueCorps.appendChild(c); });
+    }
+  }
+
+  // ---------- 🧭 Maintenant ----------
+  var DOMAINES_DU_BLOC = {
+    'Terrain Sud Conseil': ['Terrain Sud Conseil'], 'Basket': ['CCBB'],
+    'Perso': ['Maison', 'Jardin', 'Administratif et argent', 'Santé et forme', 'Musique et chant'],
+    'Notion et Claude': ['Applis', 'Formation et apprentissage'], 'Repos et amis': ['Soirées et copains', 'Jeux de société']
+  };
+  function momentActuel() { var h = new Date().getHours(); return h < 12 ? 'Matin' : h < 18 ? 'Après-midi' : 'Soir'; }
+  function dessinerMaintenant(d) {
+    var auj = isoLocal(new Date()), maintenantHM = new Date().toTimeString().slice(0, 5), moment = momentActuel();
+    var bloc = (d.jour.blocs || []).filter(function (b) { return b.jour && b.jour.slice(0, 10) === auj && b.moment === moment; })[0];
+    var enc = el('div', 'encart');
+    enc.appendChild(el('h3', '', '⏱️ ' + maintenantHM.replace(':', 'h') + ' · ' + moment.toLowerCase()));
+    enc.appendChild(el('div', '', bloc ? 'Bloc en cours : ' + etatBloc(bloc) + bloc.titre + (bloc.domaine ? ' (' + bloc.domaine + ')' : '') : 'Pas de bloc prévu pour ce moment.'));
+    if (bloc && bloc.quoi && bloc.quoi !== bloc.titre) { enc.appendChild(el('div', 'petit', bloc.quoi)); }
+    var prochain = (d.jour.evenements || []).filter(function (e) { return !e.journee && e.debut.slice(11, 16) >= maintenantHM && e.famille !== 'Fériés'; })[0];
+    if (prochain) { enc.appendChild(el('div', '', '📅 Prochain rendez-vous : ' + heure(prochain.debut) + ' · ' + prochain.titre)); }
+    vueCorps.appendChild(enc);
+    if (bloc && bloc.domaine === 'Repos et amis') {
+      vueCorps.appendChild(el('p', '', 'C\'est un bloc de repos : profite 😉 Seules les urgences sont proposées.'));
+    }
+    var doms = bloc ? (DOMAINES_DU_BLOC[bloc.domaine] || []) : [];
+    var cand = (d.taches || []).filter(function (t) { return t.statut !== 'En attente' && (!(bloc && bloc.domaine === 'Repos et amis') || t.urgent); })
+      .map(function (t) { return { t: t, s: score(t, auj) + (doms.indexOf(t.domaine) !== -1 ? 3 : 0) }; })
+      .sort(function (a, b) { return b.s - a.s; }).slice(0, 2);
+    vueCorps.appendChild(el('div', 'groupe', '👉 Mes 2 propositions'));
+    if (!cand.length) { vueCorps.appendChild(el('p', '', 'Rien d\'urgent. Tu peux avancer sur ton bloc ou souffler.')); }
+    cand.forEach(function (c) { vueCorps.appendChild(ligneTache(c.t, { taches: d.taches })); });
+    var lien = el('button', 'bouton-ligne', 'Voir toutes mes tâches'); lien.type = 'button';
+    lien.addEventListener('click', function () { history.back(); setTimeout(function () { ouvrir('taches'); }, 50); });
+    vueCorps.appendChild(lien);
+  }
+
+  // ---------- 🔔 Relances : tâches « En attente », les plus anciennes d'abord ----------
+  function joursDepuis(isoDT) { return isoDT ? Math.floor((Date.now() - new Date(isoDT).getTime()) / 86400000) : 0; }
+  function dessinerRelances(d) {
+    var liste = (d.taches || []).filter(function (t) { return t.statut === 'En attente'; })
+      .sort(function (a, b) { return String(a.modif).localeCompare(String(b.modif)); });
+    vueCorps.appendChild(el('p', 'petit', 'Ce que tu attends des autres. Au-delà de 7 jours, pense à relancer. Coche quand c\'est réglé.'));
+    if (!liste.length) { vueCorps.appendChild(el('p', '', 'Personne à relancer. 👍')); return; }
+    liste.forEach(function (t) {
+      var n = joursDepuis(t.modif);
+      var copie = {}; for (var k in t) { copie[k] = t[k]; }
+      var li = ligneTache(copie, d);
+      var meta = li.querySelector('.meta') || li.querySelector('.quoi').appendChild(el('div', 'meta'));
+      meta.textContent = (n >= 7 ? '🔔 ' : '') + 'attend' + (t.attente ? ' : ' + t.attente : '') + ' · depuis ' + n + ' j' + (t.domaine ? ' · ' + t.domaine : '');
+      vueCorps.appendChild(li);
+    });
+  }
+  function majPastilleRelances(d) {
+    var n = (d.taches || []).filter(function (t) { return t.statut === 'En attente' && joursDepuis(t.modif) >= 7; }).length;
+    var b = document.querySelector('.sat[data-ouvre="relances"]'); if (!b) { return; }
+    var p = b.querySelector('.pastille');
+    if (!n) { if (p) { p.remove(); } return; }
+    if (!p) { p = el('span', 'pastille'); b.appendChild(p); }
+    p.textContent = n;
+  }
+
+  // ---------- 🤝 Rendez-vous ----------
+  function estRdv(e) { return !e.journee && e.famille !== 'Fériés' && !/ffbb|calendrier ccbb/i.test(e.agenda); }
+  function dessinerRdv(d) {
+    var liste = (d.evenements || []).filter(estRdv);
+    vueCorps.appendChild(el('p', 'petit', 'Tes rendez-vous des 14 prochains jours. Appuie sur l\'un d\'eux pour le préparer.'));
+    if (!liste.length) { vueCorps.appendChild(el('p', '', 'Aucun rendez-vous prévu.')); return; }
+    var jourActuel = null;
+    liste.forEach(function (e) {
+      var j = e.debut.slice(0, 10);
+      if (j !== jourActuel) { jourActuel = j; vueCorps.appendChild(el('div', 'groupe', dateCourte(j))); }
+      var c = el('button', 'carte'); c.type = 'button';
+      c.appendChild(el('div', 'titre', heure(e.debut) + ' · ' + e.titre));
+      c.appendChild(el('div', 'meta', e.agenda + (e.lieu ? ' · ' + e.lieu : '') + (e.invites.length ? ' · ' + e.invites.length + ' invité(s)' : '')));
+      c.addEventListener('click', function () { ficheRdv(e, d); });
+      vueCorps.appendChild(c);
+    });
+  }
+  function motsCles(texte) {
+    var vides = ['avec', 'pour', 'dans', 'chez', 'rendez', 'vous', 'réunion', 'point', 'appel', 'visio'];
+    return String(texte || '').toLowerCase().split(/[^a-zà-ÿ0-9]+/).filter(function (m) { return m.length >= 4 && vides.indexOf(m) === -1; });
+  }
+  function ficheRdv(e, d) {
+    vueCorps.innerHTML = ''; vueCorps.scrollTop = 0;
+    var retour = el('button', 'bouton-ligne', '← Tous les rendez-vous'); retour.type = 'button';
+    retour.addEventListener('click', function () { dessinerListe('rdv', d, ''); });
+    vueCorps.appendChild(retour);
+    var enc = el('div', 'encart');
+    enc.appendChild(el('h3', '', e.titre));
+    enc.appendChild(el('div', '', dateCourte(e.debut) + ' · ' + heure(e.debut) + ' → ' + heure(e.fin)));
+    if (e.lieu) { enc.appendChild(el('div', 'petit', '📍 ' + e.lieu)); }
+    if (e.invites.length) { enc.appendChild(el('div', 'petit', '👥 ' + e.invites.join(', '))); }
+    if (e.description) { enc.appendChild(el('div', 'petit', e.description)); }
+    vueCorps.appendChild(enc);
+    var mots = motsCles(e.titre + ' ' + e.invites.map(function (a) { return a.split('@')[0]; }).join(' '));
+    var liees = tachesCache().filter(function (t) { var m = motsCles(t.titre); return m.some(function (x) { return mots.indexOf(x) !== -1; }); });
+    vueCorps.appendChild(el('div', 'groupe', '✅ Tâches liées (' + liees.length + ')'));
+    if (!liees.length) { vueCorps.appendChild(el('div', 'petit', 'Aucune tâche ne parle de ce rendez-vous.')); }
+    liees.forEach(function (t) { vueCorps.appendChild(ligneTache(t, { taches: tachesCache() })); });
+    vueCorps.appendChild(el('div', 'groupe', '✉️ Derniers échanges'));
+    var zone = el('div', 'petit', e.invites.length ? 'Recherche dans tes mails…' : 'Pas d\'invités sur ce rendez-vous.');
+    vueCorps.appendChild(zone);
+    if (e.invites.length) {
+      appel('prep', { invites: e.invites }).then(function (r) {
+        zone.textContent = r.mails.length ? '' : 'Aucun mail récent avec ces personnes.';
+        r.mails.forEach(function (m) {
+          var a = el('a', 'item lien-idee'); a.href = m.lien; a.target = '_blank';
+          var q = el('div', 'quoi'); q.appendChild(el('div', 'titre', m.sujet || '(sans objet)')); q.appendChild(el('div', 'meta', dateCourte(m.date)));
+          a.appendChild(q); zone.appendChild(a);
+        });
+      }).catch(function () { zone.textContent = 'Mails indisponibles pour l\'instant.'; });
+    }
+    vueCorps.appendChild(el('div', 'groupe', '🎙️ Préparer'));
+    var dicte = el('button', 'bouton-ligne', 'Dicter une note pour ce rendez-vous'); dicte.type = 'button';
+    dicte.addEventListener('click', function () {
+      history.back();
+      prefixe = 'Rendez-vous « ' + e.titre + ' » du ' + dateCourte(e.debut) + ', ';
+      modeBadge.innerHTML = '';
+      modeBadge.appendChild(el('span', '', '🤝 Note pour le rendez-vous '));
+      var x = el('span', '', '✕'); x.style.cssText = 'margin-left:6px;cursor:pointer';
+      x.addEventListener('click', function () { choisirMode(null); }); modeBadge.appendChild(x);
+      modeBadge.style.display = 'inline-block';
+    });
+    vueCorps.appendChild(dicte);
+  }
+
+  // ---------- 📊 Bilans ----------
+  function barres(titre, valeurs, unite) {
+    var enc = el('div', 'encart'); enc.appendChild(el('h3', '', titre));
+    var cles = Object.keys(valeurs).sort(function (a, b) { return valeurs[b] - valeurs[a]; });
+    var max = Math.max.apply(null, cles.map(function (k) { return valeurs[k]; }).concat([1]));
+    if (!cles.length) { enc.appendChild(el('div', 'petit', 'Pas encore de données.')); }
+    cles.forEach(function (k) {
+      var l = el('div', 'barre-dom'); l.appendChild(el('div', 'n', k));
+      var b = el('div', 'b'), sp = el('span'); sp.style.width = (valeurs[k] / max * 100) + '%'; b.appendChild(sp); l.appendChild(b);
+      l.appendChild(el('div', 'v', String(Math.round(valeurs[k] * 10) / 10).replace('.', ',') + (unite || ''))); enc.appendChild(l);
+    });
+    return enc;
+  }
+  var EMOJI_ENERGIE = { 1: '😴', 2: '😐', 3: '🙂', 4: '🔥' };
+  function dessinerBilans(d) {
+    var auj = isoLocal(new Date()), il7 = plusJours(auj, -7);
+    var f7 = d.faites.filter(function (t) { return t.le && t.le.slice(0, 10) > il7; }).length;
+    var enc = el('div', 'encart'); enc.appendChild(el('h3', '', '✅ Tâches faites'));
+    enc.appendChild(el('div', '', f7 + ' ces 7 derniers jours · ' + d.faites.length + ' sur 30 jours'));
+    vueCorps.appendChild(enc);
+    var parDom = {}; d.faites.forEach(function (t) { var k = t.domaine || 'Sans domaine'; parDom[k] = (parDom[k] || 0) + 1; });
+    vueCorps.appendChild(barres('📁 Tâches faites par domaine (30 jours)', parDom));
+    var temps = {}, prevu = 0, fait = 0;
+    d.blocs.forEach(function (b) { prevu++; var v = b.fait ? 1 : b.moitie ? 0.5 : 0; fait += v; if (v) { var k = b.domaine || 'Autre'; temps[k] = (temps[k] || 0) + v; } });
+    var t = barres('⏱️ Temps passé (demi-journées faites, 4 semaines)', temps, '');
+    t.appendChild(el('div', 'petit', String(fait).replace('.', ',') + ' demi-journées faites sur ' + prevu + ' prévues.'));
+    vueCorps.appendChild(t);
+    var en = el('div', 'encart'); en.appendChild(el('h3', '', '⚡ Mon énergie le soir (30 jours)'));
+    if (!d.energie.length) { en.appendChild(el('div', 'petit', 'Donne ton énergie en un appui dans la page 🌙 Bilan.')); }
+    else {
+      var moy = d.energie.reduce(function (s, l) { return s + Number(l[1]); }, 0) / d.energie.length;
+      en.appendChild(el('div', '', d.energie.slice(-21).map(function (l) { return EMOJI_ENERGIE[l[1]] || '·'; }).join(' ')));
+      en.appendChild(el('div', 'petit', 'Moyenne : ' + EMOJI_ENERGIE[Math.round(moy)] + ' (' + String(Math.round(moy * 10) / 10).replace('.', ',') + ' sur 4)'));
+    }
+    vueCorps.appendChild(en);
+    var b = el('button', 'bouton-ligne', '🌙 Mon bilan du soir'); b.type = 'button';
+    b.addEventListener('click', function () { history.back(); setTimeout(function () { ouvrir('bilan'); }, 50); });
+    vueCorps.appendChild(b);
+  }
+
+  // ---------- 📰 Veilles ----------
+  function dessinerVeilles(d) {
+    var liste = (d.veilles || []).slice().sort(function (a, b) { return (b.pro - a.pro) || String(b.edition).localeCompare(String(a.edition)); });
+    if (!liste.length) { vueCorps.appendChild(el('p', '', 'Tout est lu. 👍')); return; }
+    var groupe = null;
+    liste.forEach(function (v) {
+      var g = v.pro ? 'Pro' : 'Perso';
+      if (g !== groupe) { groupe = g; vueCorps.appendChild(el('div', 'groupe', g)); }
+      var c = el('div', 'encart');
+      c.appendChild(el('div', 'titre', v.sujet || '(sans titre)')).style.fontWeight = '700';
+      c.appendChild(el('div', 'petit', [v.domaine, v.edition ? 'édition du ' + dateCourte(v.edition) : ''].filter(Boolean).join(' · ')));
+      if (v.retenir) { c.appendChild(el('div', 'petit', v.retenir.slice(0, 220))); }
+      var lire = el('a', 'bouton-ligne', 'Lire'); lire.href = v.page || v.lien || v.url; lire.target = '_blank';
+      var lu = el('button', 'bouton-ligne', '✓ Lu'); lu.type = 'button';
+      lu.addEventListener('click', function () {
+        c.style.opacity = '.4';
+        appel('veille_lue', { id: v.id }).then(function () {
+          d.veilles = d.veilles.filter(function (x) { return x.id !== v.id; });
+          localStorage.setItem('nev:liste:veilles', JSON.stringify(d)); c.remove(); montrerToast('✓ Marquée comme lue');
+        }).catch(function (err) { c.style.opacity = '1'; montrerToast('❌ ' + (err && err.message || 'pas de réseau')); });
+      });
+      c.appendChild(lire); c.appendChild(lu); vueCorps.appendChild(c);
+    });
+  }
+
+  // ---------- 🔁 Habitudes ----------
+  var HABITUDES = [
+    { nom: 'Chant', ic: '🎤', rythme: 'jour', texte: 'Chanter un peu chaque jour' },
+    { nom: 'Marche en forêt', ic: '🌲', rythme: 'semaine', texte: 'Une marche en forêt chaque semaine' }
+  ];
+  function serie(dates, rythme, auj) {
+    var n = 0;
+    if (rythme === 'jour') {
+      var j = dates.indexOf(auj) !== -1 ? auj : plusJours(auj, -1);
+      while (dates.indexOf(j) !== -1) { n++; j = plusJours(j, -1); }
+    } else {
+      var l = lundiDe(auj, 0), faitCetteSemaine = dates.some(function (x) { return x >= l; });
+      var debut = faitCetteSemaine ? l : plusJours(l, -7);
+      while (dates.some(function (x) { return x >= debut && x < plusJours(debut, 7); })) { n++; debut = plusJours(debut, -7); }
+    }
+    return n;
+  }
+  function dessinerHabitudes(d) {
+    var auj = isoLocal(new Date());
+    HABITUDES.forEach(function (h) {
+      var dates = (d.faits || []).filter(function (f) { return f[1] === h.nom; }).map(function (f) { return f[0]; });
+      var fait = h.rythme === 'jour' ? dates.indexOf(auj) !== -1 : dates.some(function (x) { return x >= lundiDe(auj, 0); });
+      var c = el('div', 'encart'), ligne = el('div', 'habitude');
+      ligne.appendChild(el('div', 'ic', h.ic));
+      var q = el('div', 'quoi'); q.appendChild(el('div', 'titre', h.nom)).style.fontWeight = '700';
+      var n = serie(dates, h.rythme, auj);
+      q.appendChild(el('div', 'petit', h.texte + ' · série : ' + n + (h.rythme === 'jour' ? ' jour' : ' semaine') + (n > 1 ? 's' : '') + (n >= 3 ? ' 🔥' : '')));
+      ligne.appendChild(q);
+      var b = el('button', 'gros-coche' + (fait ? ' oui' : ''), fait ? '✓ Fait' : (h.rythme === 'jour' ? 'Fait aujourd\'hui' : 'Fait cette semaine')); b.type = 'button';
+      b.addEventListener('click', function () {
+        var nouveau = !(h.rythme === 'jour' ? dates.indexOf(auj) !== -1 : dates.indexOf(auj) !== -1);
+        if (h.rythme === 'semaine' && fait && dates.indexOf(auj) === -1) { montrerToast('Déjà fait cette semaine 👍'); return; }
+        if (nouveau) { d.faits.push([auj, h.nom]); } else { d.faits = d.faits.filter(function (f) { return !(f[0] === auj && f[1] === h.nom); }); }
+        dessinerListe('habitudes', d, '');
+        appel('habitude', { nom: h.nom, date: auj, fait: nouveau }).then(function () {
+          localStorage.setItem('nev:liste:habitudes', JSON.stringify(d));
+        }).catch(function (err) { montrerToast('❌ ' + (err && err.message || 'pas de réseau')); ouvrirListe('habitudes'); });
+      });
+      ligne.appendChild(b); c.appendChild(ligne);
+      var pts = el('div', 'points');
+      for (var i = 13; i >= 0; i--) { var j = plusJours(auj, -i); var p = el('span', dates.indexOf(j) !== -1 ? 'oui' : ''); p.title = j; pts.appendChild(p); }
+      c.appendChild(pts); c.appendChild(el('div', 'petit', '14 derniers jours'));
+      vueCorps.appendChild(c);
+    });
+  }
+
+  // ---------- ⚡ Énergie du soir (page Bilan) ----------
+  function majEnergie() {
+    var v = localStorage.getItem('nev:energie:' + isoLocal(new Date()));
+    Array.prototype.forEach.call(document.querySelectorAll('#energie button'), function (b) { b.classList.toggle('oui', b.dataset.v === v); });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('#energie button'), function (b) {
+    b.addEventListener('click', function () {
+      var cle = 'nev:energie:' + isoLocal(new Date()), avant = localStorage.getItem(cle);
+      localStorage.setItem(cle, b.dataset.v); majEnergie();
+      appel('energie', { valeur: Number(b.dataset.v) }).then(function () { montrerToast('Énergie notée ' + b.textContent); })
+        .catch(function (err) { if (avant) { localStorage.setItem(cle, avant); } else { localStorage.removeItem(cle); } majEnergie(); montrerToast('❌ ' + (err && err.message || 'pas de réseau')); });
+    });
+  });
+
+  // ---------- ☀️ Matin : encart « ma journée » (agenda, blocs, charge, temps forts, rituels) ----------
+  function placerJournee() {
+    var z = el('div'); z.id = 'journee';
+    vueCorps.insertBefore(z, vueCorps.firstChild);
+    var c = lireListe('journee'); if (c) { dessinerJournee(c); }
+  }
+  function chargerJournee() {
+    Promise.all([appel('taches', null, 5), appel('semaine', { debut: isoLocal(new Date()), jours: 1 }), appel('rituels')]).then(function (r) {
+      localStorage.setItem('nev:liste:taches', JSON.stringify(r[0])); majPastille(r[0]);
+      var j = { taches: r[0].taches, jour: r[1], rituels: r[2].rituels, le: isoLocal(new Date()) };
+      localStorage.setItem('nev:liste:journee', JSON.stringify(j));
+      if (vueActuelle === 'matin') { dessinerJournee(j); }
+    }).catch(function () {});
+  }
+  function dessinerJournee(j) {
+    var z = document.getElementById('journee'); if (!z) { return; }
+    z.innerHTML = '';
+    var auj = isoLocal(new Date());
+    if (j.le !== auj) { return; }
+    var evs = (j.jour.evenements || []).filter(function (e) { return e.famille !== 'Fériés' || e.debut.slice(0, 10) === auj; });
+    var blocs = (j.jour.blocs || []).slice().sort(function (a, b) { return (ORDRE_MOMENT[a.moment] || 9) - (ORDRE_MOMENT[b.moment] || 9); });
+    var aFaire = (j.taches || []).filter(function (t) { return t.statut !== 'En attente' && t.echeance && t.echeance.slice(0, 10) <= auj; });
+    var retard = aFaire.filter(function (t) { return t.echeance.slice(0, 10) < auj; }).length;
+    var rdvs = evs.filter(function (e) { return !e.journee; }).length;
+    var charge = rdvs * 2 + aFaire.length * 0.5 + blocs.length;
+    var enc = el('div', 'encart' + (charge > 10 ? ' alerte' : ''));
+    enc.appendChild(el('h3', '', '📌 Ma journée'));
+    if (charge > 10) { enc.appendChild(el('div', '', '⚠️ Journée chargée : garde 3 priorités et reporte le reste avec ⏭.')); }
+    enc.appendChild(el('div', 'petit', rdvs + ' rendez-vous · ' + blocs.length + ' blocs · ' + aFaire.length + ' tâches (dont ' + retard + ' en retard)'));
+    // Temps forts : le 1er rendez-vous + les 2 tâches les plus importantes
+    var forts = [];
+    evs.filter(function (e) { return !e.journee; }).slice(0, 1).forEach(function (e) { forts.push('📅 ' + heure(e.debut) + ' · ' + e.titre); });
+    aFaire.map(function (t) { return { t: t, s: score(t, auj) }; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 3 - forts.length)
+      .forEach(function (x) { forts.push('✅ ' + x.t.titre); });
+    if (forts.length) { enc.appendChild(el('div', 'groupe', '⭐ Temps forts')); forts.forEach(function (f) { enc.appendChild(el('div', '', f)); }); }
+    if (blocs.length) {
+      enc.appendChild(el('div', 'groupe', '🧱 Mes blocs'));
+      blocs.forEach(function (b) { enc.appendChild(ligneEv(ICONE_MOMENT[b.moment] || '', etatBloc(b) + b.titre, b.domaine || '', 'bloc')); });
+    }
+    if (evs.length) {
+      enc.appendChild(el('div', 'groupe', '📅 Agenda'));
+      evs.forEach(function (e) { enc.appendChild(ligneEv(e.journee ? 'journée' : heure(e.debut), (ICONE_FAMILLE[e.famille] || '📅') + ' ' + e.titre, e.agenda)); });
+    }
+    if ((j.rituels || []).length) {
+      enc.appendChild(el('div', 'groupe', '🔁 Rituels du jour'));
+      j.rituels.forEach(function (r) {
+        var l = el('div', 'item' + (r.fait ? ' fait' : ''));
+        var cb = el('button', 'rond-coche', r.fait ? '✓' : ''); cb.type = 'button';
+        var q = el('div', 'quoi'); q.appendChild(el('div', 'titre', r.titre)); if (r.detail) { q.appendChild(el('div', 'meta', r.detail)); }
+        cb.addEventListener('click', function () {
+          r.fait = !r.fait; l.classList.toggle('fait', r.fait); cb.textContent = r.fait ? '✓' : '';
+          localStorage.setItem('nev:liste:journee', JSON.stringify(j));
+          appel('rituel', { id: r.id, fait: r.fait }).catch(function (err) {
+            r.fait = !r.fait; l.classList.toggle('fait', r.fait); cb.textContent = r.fait ? '✓' : ''; montrerToast('❌ ' + (err && err.message || 'pas de réseau'));
+          });
+        });
+        l.appendChild(cb); l.appendChild(q); enc.appendChild(l);
+      });
+    }
+    var voir = el('button', 'bouton-ligne', 'Voir mes tâches'); voir.type = 'button';
+    voir.addEventListener('click', function () { history.back(); setTimeout(function () { ouvrir('taches'); }, 50); });
+    enc.appendChild(voir);
+    z.appendChild(enc);
+  }
+
+  var DESSINS = {
+    taches: dessinerTaches, projets: dessinerProjets, idees: dessinerIdees,
+    semaine: dessinerSemaine, maintenant: dessinerMaintenant, relances: dessinerRelances, rdv: dessinerRdv,
+    bilans: dessinerBilans, veilles: dessinerVeilles, habitudes: dessinerHabitudes
+  };
+
   // Pastille des tâches au démarrage (dernière liste connue, puis mise à jour discrète si tout est en place)
   (function () {
     var c = lireListe('taches'); if (c) { majPastille(c); }
+    if (decalageSemaine) { decalageSemaine = 0; }
     var a = lireCache();
     if (a.v >= 4 && a.notion && localStorage.getItem(CLE_CODE)) { chargerListe('taches').catch(function () {}); }
   })();
