@@ -22,7 +22,7 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
   body {
-    min-height: 100dvh;
+    height: 100dvh; overflow: hidden;
     background: var(--fond); color: var(--texte); font-family: var(--police);
     display: flex; flex-direction: column; align-items: center;
     padding: 10px 14px calc(14px + env(safe-area-inset-bottom));
@@ -32,12 +32,13 @@
   /* Bandeau : logo, nom, date */
   #bandeau { width: 100%; max-width: 560px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
   #bandeau img { width: 34px; height: 34px; border-radius: 7px; justify-self: start; }
-  #bandeau h1 { font-size: 20px; margin: 0; color: var(--accent); font-weight: 700; letter-spacing: .5px; text-align: center; }
+  #bandeau h1 { font-size: 20px; margin: 0; color: var(--accent); font-weight: 700; letter-spacing: .5px; text-align: center; line-height: 1.1; }
+  #bandeau h1 small { display: block; font-size: 10px; font-weight: 400; color: var(--doux); opacity: .7; letter-spacing: 0; }
   #bandeau .date { font-size: 13px; color: var(--doux); justify-self: end; }
 
   /* Milieu : la planète (dictée) et ses satellites */
-  #milieu { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; }
-  #systeme { position: relative; width: min(92vw, 400px); aspect-ratio: 1; margin: 2px 0 6px; }
+  #milieu { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; }
+  #systeme { position: relative; width: min(92vw, 400px, calc(100dvh - 250px)); aspect-ratio: 1; margin: 2px 0 6px; }
   #orbite { position: absolute; inset: 11%; border-radius: 50%; border: 1px dashed rgba(201,168,76,.28); }
   #micro { position: absolute; left: 50%; top: 50%; width: 44%; aspect-ratio: 1; transform: translate(-50%,-50%); border-radius: 50%; border: none;
     background: radial-gradient(circle at 35% 30%, #E3C46A, var(--accent) 60%, #A88A35); color: var(--fond); font-size: 19px; font-weight: 800; line-height: 1.15;
@@ -140,7 +141,7 @@
 <body>
   <div id="bandeau">
     <img src="logo-tsc.png" alt="Terrain Sud Conseil">
-    <h1>Orbit</h1>
+    <h1>Orbit<small id="versionHaut">v3.2 · 21/12</small></h1>
     <span class="date" id="date"></span>
   </div>
   <div id="milieu">
@@ -151,8 +152,6 @@
     <div id="mode"></div>
     <div id="etat"></div>
     <div id="attente"></div>
-    <button id="installer" type="button">📲 Mettre sur l'écran d'accueil</button>
-    <div id="aide">Pour l'écran d'accueil : ouvre cette page dans Chrome (pas dans une autre appli), puis menu ⋮ et « Ajouter à l'écran d'accueil ».</div>
   </div>
   <div id="bas">
     <textarea id="texte" placeholder="Ta note s'écrit ici. Tu peux aussi la taper ou la corriger."></textarea>
@@ -166,7 +165,9 @@
     <h2>Autres satellites</h2>
     <div class="grille" id="grillePlus"></div>
     <button class="fermer" type="button" data-fermer>Fermer</button>
-    <div id="version">Orbit v3.1 · 21/12/2026</div>
+    <button id="installer" type="button">📲 Mettre sur l'écran d'accueil</button>
+    <div id="aide">Pour l'écran d'accueil : ouvre cette page dans Chrome (pas dans une autre appli), puis menu ⋮ et « Ajouter à l'écran d'accueil ».</div>
+    <div id="version">Orbit v3.2 · 21/12/2026</div>
   </div></div>
   <div class="voile" id="voileInfo"><div class="feuille">
     <h2 id="infoTitre"></h2>
