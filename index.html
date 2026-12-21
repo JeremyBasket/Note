@@ -181,7 +181,7 @@
 <body>
   <div id="bandeau">
     <img src="logo-tsc.png" alt="Terrain Sud Conseil">
-    <h1>Orbit<small id="versionHaut">v3.4 · 21/12</small></h1>
+    <h1>Orbit<small id="versionHaut">v3.5 · 21/12</small></h1>
     <div class="droite"><span class="date" id="date"></span><button id="profil" type="button" aria-label="Profil et réglages"><img src="profil-jg.png" alt="Profil"></button></div>
   </div>
   <div id="milieu">
@@ -205,7 +205,7 @@
     <h2>Autres satellites</h2>
     <div class="grille" id="grillePlus"></div>
     <button class="fermer" type="button" data-fermer>Fermer</button>
-    <div id="version">Orbit v3.4 · 21/12/2026</div>
+    <div id="version">Orbit v3.5 · 21/12/2026</div>
   </div></div>
   <div class="voile" id="voileProfil"><div class="feuille">
     <div class="profil-tete"><img src="profil-jg.png" alt=""><div><h2 style="margin:0">Jérémy</h2><div class="petit">Identification et profil : bientôt</div></div></div>
@@ -446,7 +446,8 @@
     rdv: { titre: '🤝 Mes rendez-vous', liste: true },
     bilans: { titre: '📊 Mes bilans', liste: true },
     veilles: { titre: '📰 Mes veilles', notion: 'https://www.notion.so/428c6111d92181dc9af2d041d4b018b8', liste: true },
-    habitudes: { titre: '🔁 Mes habitudes', liste: true }
+    habitudes: { titre: '🔁 Mes habitudes', liste: true },
+    equipe: { titre: '👥 Équipe (QG)', notion: 'https://www.notion.so/43dc6111d9218113b104d6627ebd6504', liste: true }
   };
   function echapper(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function enLigne(t) { return echapper(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>'); }
@@ -703,7 +704,7 @@
     { ic: '💡', nom: 'Idées', ouvre: 'idees' },
     { ic: '🔔', nom: 'Relances', ouvre: 'relances' },
     { ic: '🤝', nom: 'Rendez-vous', ouvre: 'rdv' },
-    { ic: '👥', nom: 'Équipe', txt: 'Espace commun (Stéphane, les Champions) : les tâches confiées à chacun et leur avancement.' },
+    { ic: '👥', nom: 'Équipe', ouvre: 'equipe' },
     { ic: '📊', nom: 'Bilans', ouvre: 'bilans' },
     { ic: '📰', nom: 'Veilles', ouvre: 'veilles' },
     { ic: '🔁', nom: 'Habitudes', ouvre: 'habitudes' }
@@ -795,7 +796,7 @@
     chargerListe(type).catch(function (err) {
       if (vueActuelle !== type) { return; }
       var m = err && err.message;
-      if (m === 'script') { message('Il faut d\'abord coller le nouveau code du script Google (v5, je te l\'ai envoyé dans Claude).'); }
+      if (m === 'script') { message('Il faut d\'abord coller le nouveau code du script Google (je te l\'ai envoyé dans Claude), puis le redéployer.'); }
       else if (m === 'cle') { message('Il manque la clé Notion dans le script Google (ligne NOTION).'); }
       else if (m === 'code faux') { message('Code faux : reviens en arrière et rouvre la page pour le retaper.'); }
       else if (cache) { dessinerListe(type, cache, 'pas de réseau, dernière version'); }
@@ -1022,7 +1023,8 @@
     },
     veilles: function () { return appel('veilles'); },
     bilans: function () { return appel('bilans'); },
-    habitudes: function () { return appel('habitudes'); }
+    habitudes: function () { return appel('habitudes'); },
+    equipe: function () { return appel('equipe', null, 6); }
   };
 
   // ---------- 🗓️ Semaine ----------
@@ -1392,10 +1394,141 @@
     z.appendChild(enc);
   }
 
+
+  // ---------- 👥 Équipe : QG Terrain Sud Conseil avec Stéphane (v3.5, script v6) ----------
+  var filtreEquipe = localStorage.getItem('nev:filtreEquipe') || 'Tout';
+  var GROUPES_EQUIPE = [['Stéphane', 'Stéphane s\'en occupe'], ['Jérémy', 'Je m\'en occupe'], ['Les deux', 'On s\'en occupe à deux'], ['', 'Pas encore attribuée']];
+  function pourcent(v) { return typeof v === 'number' ? (v <= 1 ? v * 100 : v) : null; }
+  function dessinerEquipe(d) {
+    var auj = isoLocal(new Date());
+    var confier = el('button', 'bouton-ligne', '➕ Confier une tâche'); confier.type = 'button';
+    confier.addEventListener('click', function () { formulaireEquipe(d, zoneForm); });
+    vueCorps.appendChild(confier);
+    var zoneForm = el('div'); vueCorps.appendChild(zoneForm);
+    var filtres = el('div', 'filtres');
+    [['Tout', 'Tout'], ['Stéphane', 'Stéphane'], ['Jérémy', 'Moi']].forEach(function (f) {
+      var b = el('button', f[0] === filtreEquipe ? 'actif' : '', f[1]); b.type = 'button';
+      b.addEventListener('click', function () { filtreEquipe = f[0]; localStorage.setItem('nev:filtreEquipe', f[0]); dessinerListe('equipe', d, ''); });
+      filtres.appendChild(b);
+    });
+    vueCorps.appendChild(filtres);
+    var taches = d.taches || [], rien = true;
+    GROUPES_EQUIPE.forEach(function (g) {
+      if (filtreEquipe !== 'Tout' && g[0] !== filtreEquipe && g[0] !== 'Les deux') { return; }
+      var liste = taches.filter(function (t) { return (t.responsable || '') === g[0]; });
+      if (!liste.length) { return; }
+      rien = false;
+      vueCorps.appendChild(el('div', 'groupe', g[1] + ' (' + liste.length + ')'));
+      liste.forEach(function (t) { vueCorps.appendChild(ligneEquipe(t, d, auj)); });
+    });
+    if (rien) { vueCorps.appendChild(el('p', '', 'Aucune tâche partagée en cours.')); }
+    var projets = d.projets || [];
+    if (projets.length) {
+      vueCorps.appendChild(el('div', 'groupe', '🎯 Projets communs'));
+      projets.forEach(function (p) {
+        var c = el('a', 'carte'); c.href = p.url; c.target = '_blank'; c.style.textDecoration = 'none';
+        c.appendChild(el('div', 'titre', p.titre || '(sans nom)'));
+        var pct = pourcent(p.avancement), meta = [];
+        if (pct != null) { meta.push(Math.round(pct) + ' %'); }
+        if (p.phase) { meta.push(p.phase); }
+        if (p.responsable) { meta.push(p.responsable); }
+        if (meta.length) { c.appendChild(el('div', 'meta', meta.join(' · '))); }
+        if (pct != null) { var b = el('div', 'barre'), sp = el('span'); sp.style.width = Math.max(0, Math.min(100, pct)) + '%'; b.appendChild(sp); c.appendChild(b); }
+        if (p.prochaine) { c.appendChild(el('div', 'meta', '➡️ ' + p.prochaine)); }
+        vueCorps.appendChild(c);
+      });
+    }
+    var reunions = d.reunions || [];
+    if (reunions.length) {
+      vueCorps.appendChild(el('div', 'groupe', '📅 Prochaines réunions'));
+      reunions.forEach(function (r) {
+        var c = el('a', 'carte'); c.href = r.url; c.target = '_blank'; c.style.textDecoration = 'none';
+        c.appendChild(el('div', 'titre', (r.date ? dateCourte(r.date) + (heure(r.date) ? ' ' + heure(r.date) : '') + ' · ' : '') + (r.titre || '(sans titre)')));
+        if (r.avec) { c.appendChild(el('div', 'meta', 'Avec : ' + r.avec)); }
+        if (r.odj) { c.appendChild(el('div', 'meta', 'Ordre du jour : ' + r.odj)); }
+        vueCorps.appendChild(c);
+      });
+    }
+  }
+  function ligneEquipe(t, d, auj) {
+    var li = el('div', 'item');
+    var coche = el('button', 'rond-coche', ''); coche.type = 'button'; coche.setAttribute('aria-label', 'Fait');
+    var quoi = el('div', 'quoi');
+    quoi.appendChild(el('div', 'titre', (t.priorite === 'Haute' ? '🔥 ' : '') + (t.titre || '(sans titre)')));
+    var meta = [], ech = t.echeance ? t.echeance.slice(0, 10) : null;
+    if (t.statut && t.statut !== 'À faire') { meta.push(t.statut === 'En attente' ? '⏸ en attente' : '▶️ en cours'); }
+    if (ech) { meta.push((ech < auj ? '⚠️ en retard · ' : '') + dateCourte(ech)); }
+    if (t.par) { meta.push('donnée par ' + (t.par === 'Jérémy' ? 'moi' : t.par)); }
+    if (meta.length) { quoi.appendChild(el('div', 'meta', meta.join(' · '))); }
+    if (t.notes) { quoi.appendChild(el('div', 'meta', t.notes)); }
+    var ouvrirN = el('a', 'report', '↗'); ouvrirN.href = t.url; ouvrirN.target = '_blank';
+    ouvrirN.style.cssText = 'display:flex;align-items:center;justify-content:center;text-decoration:none';
+    li.appendChild(coche); li.appendChild(quoi); li.appendChild(ouvrirN);
+    coche.addEventListener('click', function () {
+      if (li.classList.contains('fait')) { return; }
+      var avant = t.statut || 'À faire';
+      li.classList.add('fait'); coche.textContent = '✓';
+      appel('equipe_statut', { id: t.id, statut: 'Fait' }, 6).then(function () {
+        d.taches = d.taches.filter(function (x) { return x.id !== t.id; });
+        localStorage.setItem('nev:liste:equipe', JSON.stringify(d));
+        montrerToast('✅ Faite (Stéphane la voit aussi)', function () {
+          appel('equipe_statut', { id: t.id, statut: avant }, 6).then(function () {
+            d.taches.push(t); localStorage.setItem('nev:liste:equipe', JSON.stringify(d));
+            if (vueActuelle === 'equipe') { dessinerListe('equipe', d, ''); }
+            montrerToast('↩️ Remise comme avant');
+          });
+        });
+        setTimeout(function () { if (vueActuelle === 'equipe' && li.parentNode) { var h = vueCorps.scrollTop; dessinerListe('equipe', d, ''); vueCorps.scrollTop = h; } }, 900);
+      }).catch(function (err) {
+        li.classList.remove('fait'); coche.textContent = '';
+        montrerToast('❌ ' + (err && err.message || 'pas de réseau'));
+      });
+    });
+    return li;
+  }
+  function formulaireEquipe(d, zone) {
+    if (zone.firstChild) { zone.innerHTML = ''; return; }
+    var auj = isoLocal(new Date());
+    var lundi = new Date(auj + 'T12:00:00'); lundi.setDate(lundi.getDate() + ((8 - lundi.getDay()) % 7 || 7));
+    var choixQui = 'Stéphane', choixQuand = '';
+    var enc = el('div', 'encart');
+    enc.appendChild(el('h3', '', 'Nouvelle tâche dans le QG'));
+    var champ = document.createElement('textarea'); champ.rows = 2; champ.placeholder = 'Quoi ? (tu peux dicter avec le micro du clavier)';
+    champ.style.cssText = 'width:100%;font-size:16px;padding:8px;border-radius:8px;border:none;font-family:inherit;resize:none';
+    enc.appendChild(champ);
+    function rangee(titre, options, actif, choisir) {
+      enc.appendChild(el('div', 'petit', titre));
+      var r = el('div', 'filtres');
+      options.forEach(function (o) {
+        var b = el('button', o[0] === actif ? 'actif' : '', o[1]); b.type = 'button'; b.style.fontSize = '13px'; b.style.borderColor = 'rgba(255,255,255,.25)';
+        b.addEventListener('click', function () { Array.prototype.forEach.call(r.children, function (x) { x.classList.remove('actif'); }); b.classList.add('actif'); choisir(o[0]); });
+        r.appendChild(b);
+      });
+      enc.appendChild(r);
+    }
+    rangee('Qui s\'en occupe ?', [['Stéphane', 'Stéphane'], ['Jérémy', 'Moi'], ['Les deux', 'Les deux']], choixQui, function (v) { choixQui = v; });
+    rangee('Pour quand ?', [['', 'Sans date'], [plusJours(auj, 1), 'Demain'], [isoLocal(lundi), 'Lundi'], [plusJours(auj, 7), '1 semaine']], choixQuand, function (v) { choixQuand = v; });
+    var ok = el('button', 'bouton-ligne', 'Ajouter au QG'); ok.type = 'button'; ok.style.marginTop = '12px';
+    ok.addEventListener('click', function () {
+      var titre = champ.value.trim(); if (!titre) { champ.focus(); return; }
+      ok.disabled = true; ok.textContent = 'Envoi…';
+      appel('equipe_ajouter', { titre: titre, responsable: choixQui, echeance: choixQuand }, 6).then(function () {
+        zone.innerHTML = ''; montrerToast('➕ Ajoutée au QG');
+        chargerListe('equipe');
+      }).catch(function (err) {
+        ok.disabled = false; ok.textContent = 'Ajouter au QG';
+        montrerToast('❌ ' + (err && err.message || 'pas de réseau'));
+      });
+    });
+    enc.appendChild(ok);
+    zone.appendChild(enc);
+    champ.focus();
+  }
+
   var DESSINS = {
     taches: dessinerTaches, projets: dessinerProjets, idees: dessinerIdees,
     semaine: dessinerSemaine, maintenant: dessinerMaintenant, relances: dessinerRelances, rdv: dessinerRdv,
-    bilans: dessinerBilans, veilles: dessinerVeilles, habitudes: dessinerHabitudes
+    bilans: dessinerBilans, veilles: dessinerVeilles, habitudes: dessinerHabitudes, equipe: dessinerEquipe
   };
 
   // Pastille des tâches au démarrage (dernière liste connue, puis mise à jour discrète si tout est en place)
