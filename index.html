@@ -184,7 +184,7 @@
 <body>
   <div id="bandeau">
     <img src="logo-tsc.png" alt="Terrain Sud Conseil">
-    <h1>Orbit<small id="versionHaut">v3.8 · 21/12</small></h1>
+    <h1>Orbit<small id="versionHaut">v3.8.1 · 21/12</small></h1>
     <div class="droite"><span class="date" id="date"></span><button id="profil" type="button" aria-label="Profil et réglages"><img src="profil-jg.png" alt="Profil"></button></div>
   </div>
   <div id="milieu">
@@ -208,7 +208,7 @@
     <h2>Autres satellites</h2>
     <div class="grille" id="grillePlus"></div>
     <button class="fermer" type="button" data-fermer>Fermer</button>
-    <div id="version">Orbit v3.8 · 21/12/2026</div>
+    <div id="version">Orbit v3.8.1 · 21/12/2026</div>
   </div></div>
   <div class="voile" id="voileProfil"><div class="feuille">
     <div class="profil-tete"><img src="profil-jg.png" alt=""><div><h2 style="margin:0">Jérémy</h2><div class="petit">Identification et profil : bientôt</div></div></div>
@@ -1027,7 +1027,7 @@
   }
   // Agendas du club : les matchs FFBB sont déjà dans le calendrier du club, on ne les montre qu'une fois.
   // Hors filtre « Club », on ne garde que mes équipes. Un évènement sans nom d'équipe reste toujours visible.
-  var MES_EQUIPES = /U11|U13 garçons|U15 garçons (1 et )?2/i;
+  var MES_EQUIPES = /U11|loisirs|U13 garçons|U15 garçons (1 et )?2/i;
   var AUTRES_EQUIPES = /U7|U9|U13 filles|U15 filles|U15 garçons 1|U18|seniors|loisirs|basket santé/i;
   function categorie(e) { var m = /U\d{1,2}/i.exec(e.titre + ' ' + e.agenda); return m ? m[0].toUpperCase() : ''; }
   function sansDoublons(evs) {
