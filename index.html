@@ -34,7 +34,13 @@
   #bandeau img { width: 34px; height: 34px; border-radius: 7px; justify-self: start; }
   #bandeau h1 { font-size: 20px; margin: 0; color: var(--accent); font-weight: 700; letter-spacing: .5px; text-align: center; line-height: 1.1; }
   #bandeau h1 small { display: block; font-size: 10px; font-weight: 400; color: var(--doux); opacity: .7; letter-spacing: 0; }
-  #bandeau .date { font-size: 13px; color: var(--doux); justify-self: end; }
+  #bandeau .droite { justify-self: end; display: flex; align-items: center; gap: 8px; }
+  #bandeau .date { font-size: 12px; color: var(--doux); text-align: right; line-height: 1.2; }
+  #profil { width: 36px; height: 36px; border-radius: 50%; border: none; padding: 0; background: none; }
+  #profil img { width: 100%; height: 100%; border-radius: 50%; display: block; }
+  .profil-tete { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+  .profil-tete img { width: 64px; height: 64px; border-radius: 50%; }
+  .reglage { display: block; width: 100%; text-align: left; margin-top: 8px; padding: 12px 14px; border-radius: 12px; border: 2px solid var(--carte); background: transparent; color: var(--texte); font-size: 15px; }
 
   /* Milieu : la planète (dictée) et ses satellites */
   #milieu { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; }
@@ -175,8 +181,8 @@
 <body>
   <div id="bandeau">
     <img src="logo-tsc.png" alt="Terrain Sud Conseil">
-    <h1>Orbit<small id="versionHaut">v3.3 · 21/12</small></h1>
-    <span class="date" id="date"></span>
+    <h1>Orbit<small id="versionHaut">v3.4 · 21/12</small></h1>
+    <div class="droite"><span class="date" id="date"></span><button id="profil" type="button" aria-label="Profil et réglages"><img src="profil-jg.png" alt="Profil"></button></div>
   </div>
   <div id="milieu">
     <div id="systeme">
@@ -199,9 +205,17 @@
     <h2>Autres satellites</h2>
     <div class="grille" id="grillePlus"></div>
     <button class="fermer" type="button" data-fermer>Fermer</button>
+    <div id="version">Orbit v3.4 · 21/12/2026</div>
+  </div></div>
+  <div class="voile" id="voileProfil"><div class="feuille">
+    <div class="profil-tete"><img src="profil-jg.png" alt=""><div><h2 style="margin:0">Jérémy</h2><div class="petit">Identification et profil : bientôt</div></div></div>
+    <h2 style="margin-top:14px">⚙️ Réglages</h2>
+    <button class="reglage" type="button" id="regCode">🔑 Retaper le code de l'appli</button>
+    <button class="reglage" type="button" id="regCache">🔄 Tout recharger (vider la mémoire de l'appli)</button>
     <button id="installer" type="button">📲 Mettre sur l'écran d'accueil</button>
     <div id="aide">Pour l'écran d'accueil : ouvre cette page dans Chrome (pas dans une autre appli), puis menu ⋮ et « Ajouter à l'écran d'accueil ».</div>
-    <div id="version">Orbit v3.3 · 21/12/2026</div>
+    <button class="fermer" type="button" data-fermer>Fermer</button>
+    <div class="petit" style="text-align:center;margin-top:10px" id="versionProfil"></div>
   </div></div>
   <div class="voile" id="voileInfo"><div class="feuille">
     <h2 id="infoTitre"></h2>
@@ -695,7 +709,19 @@
     { ic: '🔁', nom: 'Habitudes', ouvre: 'habitudes' }
   ];
   var voilePlus = document.getElementById('voilePlus'), voileInfo = document.getElementById('voileInfo');
-  function fermerVoiles() { voilePlus.classList.remove('ouvert'); voileInfo.classList.remove('ouvert'); document.getElementById('voileReport').classList.remove('ouvert'); }
+  var voileProfil = document.getElementById('voileProfil');
+  document.getElementById('profil').addEventListener('click', function () {
+    document.getElementById('versionProfil').textContent = document.getElementById('version').textContent;
+    voileProfil.classList.add('ouvert');
+  });
+  document.getElementById('regCode').addEventListener('click', function () {
+    localStorage.removeItem(CLE_CODE); fermerVoiles(); montrerToast('Le code sera redemandé à la prochaine page.');
+  });
+  document.getElementById('regCache').addEventListener('click', function () {
+    Object.keys(localStorage).forEach(function (k) { if (k.indexOf('nev:liste:') === 0 || k === CLE_AFFICHAGE) { localStorage.removeItem(k); } });
+    location.reload();
+  });
+  function fermerVoiles() { voileProfil.classList.remove('ouvert'); voilePlus.classList.remove('ouvert'); voileInfo.classList.remove('ouvert'); document.getElementById('voileReport').classList.remove('ouvert'); }
   function creerSat(s, parent) {
     var b = document.createElement('button');
     b.type = 'button'; b.className = 'sat' + (s.txt ? ' bientot' : '');
@@ -725,7 +751,7 @@
   var grille = document.getElementById('grillePlus');
   PLUS.forEach(function (s) { creerSat(s, grille); });
   Array.prototype.forEach.call(document.querySelectorAll('[data-fermer]'), function (b) { b.addEventListener('click', fermerVoiles); });
-  [voilePlus, voileInfo, document.getElementById('voileReport')].forEach(function (v) { v.addEventListener('click', function (e) { if (e.target === v) { fermerVoiles(); } }); });
+  [voilePlus, voileInfo, voileProfil, document.getElementById('voileReport')].forEach(function (v) { v.addEventListener('click', function (e) { if (e.target === v) { fermerVoiles(); } }); });
   document.getElementById('date').textContent = new Date().toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
 
   // ---------- Listes Notion : Tâches, Projets, Idées (lues par le script Google, clé Notion chez Google) ----------
