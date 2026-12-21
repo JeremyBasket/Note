@@ -184,7 +184,7 @@
 <body>
   <div id="bandeau">
     <img src="logo-tsc.png" alt="Terrain Sud Conseil">
-    <h1>Orbit<small id="versionHaut">v3.7 · 21/12</small></h1>
+    <h1>Orbit<small id="versionHaut">v3.8 · 21/12</small></h1>
     <div class="droite"><span class="date" id="date"></span><button id="profil" type="button" aria-label="Profil et réglages"><img src="profil-jg.png" alt="Profil"></button></div>
   </div>
   <div id="milieu">
@@ -208,7 +208,7 @@
     <h2>Autres satellites</h2>
     <div class="grille" id="grillePlus"></div>
     <button class="fermer" type="button" data-fermer>Fermer</button>
-    <div id="version">Orbit v3.7 · 21/12/2026</div>
+    <div id="version">Orbit v3.8 · 21/12/2026</div>
   </div></div>
   <div class="voile" id="voileProfil"><div class="feuille">
     <div class="profil-tete"><img src="profil-jg.png" alt=""><div><h2 style="margin:0">Jérémy</h2><div class="petit">Identification et profil : bientôt</div></div></div>
@@ -1025,6 +1025,23 @@
     var t = el('div', 't', texte); if (tag) { t.appendChild(el('div', 'tag', tag)); }
     l.appendChild(t); return l;
   }
+  // Agendas du club : les matchs FFBB sont déjà dans le calendrier du club, on ne les montre qu'une fois.
+  // Hors filtre « Club », on ne garde que mes équipes. Un évènement sans nom d'équipe reste toujours visible.
+  var MES_EQUIPES = /U11|U13 garçons|U15 garçons (1 et )?2/i;
+  var AUTRES_EQUIPES = /U7|U9|U13 filles|U15 filles|U15 garçons 1|U18|seniors|loisirs|basket santé/i;
+  function categorie(e) { var m = /U\d{1,2}/i.exec(e.titre + ' ' + e.agenda); return m ? m[0].toUpperCase() : ''; }
+  function sansDoublons(evs) {
+    return evs.filter(function (e) {
+      return !/ffbb/i.test(e.agenda) || !evs.some(function (x) {
+        return x.famille === 'Basket' && !/ffbb/i.test(x.agenda) && x.debut === e.debut && categorie(x) === categorie(e);
+      });
+    });
+  }
+  function mesEvenements(evs) {
+    return sansDoublons(evs || []).filter(function (e) {
+      return e.famille !== 'Basket' || !AUTRES_EQUIPES.test(e.titre) || MES_EQUIPES.test(e.titre);
+    });
+  }
   function etatBloc(b) { return b.fait ? '✅ ' : b.moitie ? '◐ ' : ''; }
   function tachesCache() { var c = lireListe('taches'); return c && c.taches ? c.taches : []; }
   function score(t, auj) {
@@ -1064,7 +1081,7 @@
     ap.addEventListener('click', function () { decalageSemaine++; message('Chargement…'); ouvrirListe('semaine'); });
     nav.appendChild(av); nav.appendChild(titre); nav.appendChild(ap); vueCorps.appendChild(nav);
     var filtres = el('div', 'filtres');
-    ['Tout', 'Blocs', 'Agenda', 'Basket', 'Tâches'].forEach(function (f) {
+    ['Tout', 'Blocs', 'Agenda', 'Club', 'Tâches'].forEach(function (f) {
       var b = el('button', f === filtreSemaine ? 'actif' : '', f); b.type = 'button'; b.style.fontSize = '13px';
       b.addEventListener('click', function () { filtreSemaine = f; dessinerListe('semaine', d, ''); });
       filtres.appendChild(b);
@@ -1079,6 +1096,7 @@
       vueCorps.appendChild(enc);
     }
     var taches = tachesCache();
+    var evs = filtreSemaine === 'Club' ? sansDoublons(d.evenements) : mesEvenements(d.evenements);
     for (var i = 0; i < 7; i++) {
       var jour = plusJours(d.debut, i), contenu = [];
       if (filtreSemaine === 'Tout' || filtreSemaine === 'Blocs') {
@@ -1087,9 +1105,9 @@
           .forEach(function (b) { contenu.push(ligneEv(ICONE_MOMENT[b.moment] || '🧱', etatBloc(b) + (b.titre || ''), b.domaine || '', 'bloc')); });
       }
       if (filtreSemaine !== 'Blocs' && filtreSemaine !== 'Tâches') {
-        d.evenements.filter(function (e) {
+        evs.filter(function (e) {
           return e.debut.slice(0, 10) <= jour && (e.journee ? e.fin.slice(0, 10) > jour || e.debut.slice(0, 10) === jour : e.debut.slice(0, 10) === jour) &&
-            (filtreSemaine !== 'Basket' || e.famille === 'Basket');
+            (filtreSemaine !== 'Club' || e.famille === 'Basket');
         }).forEach(function (e) {
           var passe = !e.journee && e.fin < isoLocal(new Date()) + 'T' + new Date().toTimeString().slice(0, 5);
           contenu.push(ligneEv(e.journee ? 'journée' : heure(e.debut), (ICONE_FAMILLE[e.famille] || '📅') + ' ' + e.titre, e.agenda + (e.lieu ? ' · ' + e.lieu : ''), passe ? 'passe' : ''));
@@ -1120,7 +1138,7 @@
     enc.appendChild(el('h3', '', '⏱️ ' + maintenantHM.replace(':', 'h') + ' · ' + moment.toLowerCase()));
     enc.appendChild(el('div', '', bloc ? 'Bloc en cours : ' + etatBloc(bloc) + bloc.titre + (bloc.domaine ? ' (' + bloc.domaine + ')' : '') : 'Pas de bloc prévu pour ce moment.'));
     if (bloc && bloc.quoi && bloc.quoi !== bloc.titre) { enc.appendChild(el('div', 'petit', bloc.quoi)); }
-    var prochain = (d.jour.evenements || []).filter(function (e) { return !e.journee && e.debut.slice(11, 16) >= maintenantHM && e.famille !== 'Fériés'; })[0];
+    var prochain = mesEvenements(d.jour.evenements).filter(function (e) { return !e.journee && e.debut.slice(11, 16) >= maintenantHM && e.famille !== 'Fériés'; })[0];
     if (prochain) { enc.appendChild(el('div', '', '📅 Prochain rendez-vous : ' + heure(prochain.debut) + ' · ' + prochain.titre)); }
     vueCorps.appendChild(enc);
     if (bloc && bloc.domaine === 'Repos et amis') {
@@ -1392,7 +1410,7 @@
     z.innerHTML = '';
     var auj = isoLocal(new Date());
     if (j.le !== auj) { return; }
-    var evs = (j.jour.evenements || []).filter(function (e) { return e.famille !== 'Fériés' || e.debut.slice(0, 10) === auj; });
+    var evs = mesEvenements(j.jour.evenements).filter(function (e) { return e.famille !== 'Fériés' || e.debut.slice(0, 10) === auj; });
     var blocs = (j.jour.blocs || []).slice().sort(function (a, b) { return (ORDRE_MOMENT[a.moment] || 9) - (ORDRE_MOMENT[b.moment] || 9); });
     var aFaire = (j.taches || []).filter(function (t) { return t.statut !== 'En attente' && t.echeance && t.echeance.slice(0, 10) <= auj; });
     var retard = aFaire.filter(function (t) { return t.echeance.slice(0, 10) < auj; }).length;
