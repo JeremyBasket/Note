@@ -170,8 +170,11 @@
   .habitude .quoi { flex: 1; }
   .gros-coche { padding: 12px 14px; border-radius: 12px; border: 2px solid var(--accent); background: transparent; color: var(--accent); font-size: 15px; font-weight: 700; }
   .gros-coche.oui { background: var(--accent); color: var(--fond); }
-  #energie { display: none; margin-top: 10px; }
-  #energie.visible { display: block; }
+  #energie, #habitudesSoir { display: none; margin-top: 10px; }
+  #energie.visible, #habitudesSoir.visible { display: block; }
+  #habitudesSoir .choix { display: flex; gap: 8px; margin-top: 4px; }
+  #habitudesSoir button { flex: 1; font-size: 15px; font-weight: 700; padding: 10px 6px; border-radius: 12px; border: 2px solid var(--carte); background: transparent; color: inherit; }
+  #habitudesSoir button.oui { border-color: var(--accent); background: rgba(201,168,76,.25); }
   #energie .choix { display: flex; gap: 8px; margin-top: 4px; }
   #energie button { flex: 1; font-size: 26px; padding: 6px 0; border-radius: 12px; border: 2px solid var(--carte); background: transparent; }
   #energie button.oui { border-color: var(--accent); background: rgba(201,168,76,.25); }
@@ -181,7 +184,7 @@
 <body>
   <div id="bandeau">
     <img src="logo-tsc.png" alt="Terrain Sud Conseil">
-    <h1>Orbit<small id="versionHaut">v3.6 · 21/12</small></h1>
+    <h1>Orbit<small id="versionHaut">v3.7 · 21/12</small></h1>
     <div class="droite"><span class="date" id="date"></span><button id="profil" type="button" aria-label="Profil et réglages"><img src="profil-jg.png" alt="Profil"></button></div>
   </div>
   <div id="milieu">
@@ -205,7 +208,7 @@
     <h2>Autres satellites</h2>
     <div class="grille" id="grillePlus"></div>
     <button class="fermer" type="button" data-fermer>Fermer</button>
-    <div id="version">Orbit v3.6 · 21/12/2026</div>
+    <div id="version">Orbit v3.7 · 21/12/2026</div>
   </div></div>
   <div class="voile" id="voileProfil"><div class="feuille">
     <div class="profil-tete"><img src="profil-jg.png" alt=""><div><h2 style="margin:0">Jérémy</h2><div class="petit">Identification et profil : bientôt</div></div></div>
@@ -234,7 +237,8 @@
   <div id="vue">
     <div id="vueHaut"><button id="retour" type="button">← Retour</button><div id="vueTitre"></div></div>
     <div id="vueAction"><button id="faireBilan" type="button">🌙 Faire mon bilan</button><div id="vueEtat"></div>
-      <div id="energie"><div class="petit">Mon énergie ce soir :</div><div class="choix"><button type="button" data-v="1">😴</button><button type="button" data-v="2">😐</button><button type="button" data-v="3">🙂</button><button type="button" data-v="4">🔥</button></div></div></div>
+      <div id="energie"><div class="petit">Mon énergie ce soir :</div><div class="choix"><button type="button" data-v="1">😴</button><button type="button" data-v="2">😐</button><button type="button" data-v="3">🙂</button><button type="button" data-v="4">🔥</button></div></div>
+      <div id="habitudesSoir"><div class="petit">Mes habitudes :</div><div class="choix"></div></div></div>
     <div id="vueCorps"></div>
     <div id="vueBas">
       <div id="vueApercu"></div>
@@ -510,6 +514,7 @@
     if (page.liste) {
       if (type === 'semaine') { decalageSemaine = 0; }
       document.getElementById('energie').classList.remove('visible');
+      document.getElementById('habitudesSoir').classList.remove('visible');
       document.getElementById('vueBas').classList.toggle('cache', !page.prefixe);
       document.getElementById('vueAction').classList.remove('visible');
       vue.classList.add('ouverte');
@@ -532,6 +537,8 @@
     majVueDictee();
     document.getElementById('energie').classList.toggle('visible', type === 'bilan');
     majEnergie();
+    document.getElementById('habitudesSoir').classList.toggle('visible', type === 'bilan');
+    if (type === 'bilan') { ouvrirHabitudesSoir(); }
     if (type === 'matin') { chargerJournee(); }
     rafraichir(type);
   }
@@ -1293,33 +1300,63 @@
     }
     return n;
   }
+  // Jusqu'à 4 h du matin, la soirée compte encore pour la veille.
+  function jourVecu() { return isoLocal(new Date(Date.now() - 4 * 3600000)); }
+  function etatHabitude(d, h) {
+    var auj = jourVecu();
+    var dates = (d.faits || []).filter(function (f) { return f[1] === h.nom; }).map(function (f) { return f[0]; });
+    var ceJour = dates.indexOf(auj) !== -1;
+    return { auj: auj, dates: dates, ceJour: ceJour, fait: h.rythme === 'jour' ? ceJour : dates.some(function (x) { return x >= lundiDe(auj, 0); }) };
+  }
+  function basculerHabitude(d, h, redessiner, echec) {
+    var e = etatHabitude(d, h), nouveau = !e.ceJour;
+    if (h.rythme === 'semaine' && e.fait && nouveau) { montrerToast('Déjà fait cette semaine 👍'); return; }
+    if (nouveau) { d.faits.push([e.auj, h.nom]); } else { d.faits = d.faits.filter(function (f) { return !(f[0] === e.auj && f[1] === h.nom); }); }
+    redessiner();
+    appel('habitude', { nom: h.nom, date: e.auj, fait: nouveau }).then(function () {
+      localStorage.setItem('nev:liste:habitudes', JSON.stringify(d));
+    }).catch(function (err) { montrerToast('❌ ' + (err && err.message || 'pas de réseau')); echec(); });
+  }
   function dessinerHabitudes(d) {
-    var auj = isoLocal(new Date());
     HABITUDES.forEach(function (h) {
-      var dates = (d.faits || []).filter(function (f) { return f[1] === h.nom; }).map(function (f) { return f[0]; });
-      var fait = h.rythme === 'jour' ? dates.indexOf(auj) !== -1 : dates.some(function (x) { return x >= lundiDe(auj, 0); });
+      var e = etatHabitude(d, h);
       var c = el('div', 'encart'), ligne = el('div', 'habitude');
       ligne.appendChild(el('div', 'ic', h.ic));
       var q = el('div', 'quoi'); q.appendChild(el('div', 'titre', h.nom)).style.fontWeight = '700';
-      var n = serie(dates, h.rythme, auj);
+      var n = serie(e.dates, h.rythme, e.auj);
       q.appendChild(el('div', 'petit', h.texte + ' · série : ' + n + (h.rythme === 'jour' ? ' jour' : ' semaine') + (n > 1 ? 's' : '') + (n >= 3 ? ' 🔥' : '')));
       ligne.appendChild(q);
-      var b = el('button', 'gros-coche' + (fait ? ' oui' : ''), fait ? '✓ Fait' : (h.rythme === 'jour' ? 'Fait aujourd\'hui' : 'Fait cette semaine')); b.type = 'button';
+      var b = el('button', 'gros-coche' + (e.fait ? ' oui' : ''), e.fait ? '✓ Fait' : (h.rythme === 'jour' ? 'Fait aujourd\'hui' : 'Fait cette semaine')); b.type = 'button';
       b.addEventListener('click', function () {
-        var nouveau = !(h.rythme === 'jour' ? dates.indexOf(auj) !== -1 : dates.indexOf(auj) !== -1);
-        if (h.rythme === 'semaine' && fait && dates.indexOf(auj) === -1) { montrerToast('Déjà fait cette semaine 👍'); return; }
-        if (nouveau) { d.faits.push([auj, h.nom]); } else { d.faits = d.faits.filter(function (f) { return !(f[0] === auj && f[1] === h.nom); }); }
-        dessinerListe('habitudes', d, '');
-        appel('habitude', { nom: h.nom, date: auj, fait: nouveau }).then(function () {
-          localStorage.setItem('nev:liste:habitudes', JSON.stringify(d));
-        }).catch(function (err) { montrerToast('❌ ' + (err && err.message || 'pas de réseau')); ouvrirListe('habitudes'); });
+        basculerHabitude(d, h, function () { dessinerListe('habitudes', d, ''); }, function () { ouvrirListe('habitudes'); });
       });
       ligne.appendChild(b); c.appendChild(ligne);
       var pts = el('div', 'points');
-      for (var i = 13; i >= 0; i--) { var j = plusJours(auj, -i); var p = el('span', dates.indexOf(j) !== -1 ? 'oui' : ''); p.title = j; pts.appendChild(p); }
+      for (var i = 13; i >= 0; i--) { var j = plusJours(e.auj, -i); var p = el('span', e.dates.indexOf(j) !== -1 ? 'oui' : ''); p.title = j; pts.appendChild(p); }
       c.appendChild(pts); c.appendChild(el('div', 'petit', '14 derniers jours'));
       vueCorps.appendChild(c);
     });
+  }
+
+  // ---------- 🔁 Habitudes du soir (page Bilan) ----------
+  function dessinerHabitudesSoir(d) {
+    var zone = document.querySelector('#habitudesSoir .choix');
+    zone.textContent = '';
+    HABITUDES.forEach(function (h) {
+      var fait = !!d && etatHabitude(d, h).fait;
+      var b = el('button', fait ? 'oui' : '', h.ic + ' ' + h.nom + (fait ? ' ✓' : '')); b.type = 'button'; b.disabled = !d;
+      b.addEventListener('click', function () {
+        basculerHabitude(d, h, function () { dessinerHabitudesSoir(d); }, ouvrirHabitudesSoir);
+      });
+      zone.appendChild(b);
+    });
+  }
+  function ouvrirHabitudesSoir() {
+    dessinerHabitudesSoir(null);
+    appel('habitudes').then(function (d) {
+      localStorage.setItem('nev:liste:habitudes', JSON.stringify(d));
+      dessinerHabitudesSoir(d);
+    }).catch(function () { dessinerHabitudesSoir(null); });
   }
 
   // ---------- ⚡ Énergie du soir (page Bilan) ----------
