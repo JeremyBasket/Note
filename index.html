@@ -179,12 +179,13 @@
   #energie button { flex: 1; font-size: 26px; padding: 6px 0; border-radius: 12px; border: 2px solid var(--carte); background: transparent; }
   #energie button.oui { border-color: var(--accent); background: rgba(201,168,76,.25); }
   #vueApercu { max-width: 560px; margin: 0 auto 6px; color: var(--doux); font-size: 13px; min-height: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-</style>
+    .lien-texte { color: #ffe08a; text-decoration: underline; text-underline-offset: 3px; padding: 6px 0; display: inline-block; }
+  </style>
 </head>
 <body>
   <div id="bandeau">
     <img src="logo-tsc.png" alt="Terrain Sud Conseil">
-    <h1>Orbit<small id="versionHaut">v3.8.1 · 21/12</small></h1>
+    <h1>Orbit<small id="versionHaut">v3.9 · 21/12</small></h1>
     <div class="droite"><span class="date" id="date"></span><button id="profil" type="button" aria-label="Profil et réglages"><img src="profil-jg.png" alt="Profil"></button></div>
   </div>
   <div id="milieu">
@@ -208,7 +209,7 @@
     <h2>Autres satellites</h2>
     <div class="grille" id="grillePlus"></div>
     <button class="fermer" type="button" data-fermer>Fermer</button>
-    <div id="version">Orbit v3.8.1 · 21/12/2026</div>
+    <div id="version">Orbit v3.9 · 21/12/2026</div>
   </div></div>
   <div class="voile" id="voileProfil"><div class="feuille">
     <div class="profil-tete"><img src="profil-jg.png" alt=""><div><h2 style="margin:0">Jérémy</h2><div class="petit">Identification et profil : bientôt</div></div></div>
@@ -454,7 +455,10 @@
     equipe: { titre: '👥 Équipe (QG)', bouton: '🎙️ Parler de l\'équipe', prefixe: 'Équipe, ', notion: 'https://www.notion.so/43dc6111d9218113b104d6627ebd6504', liste: true }
   };
   function echapper(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
-  function enLigne(t) { return echapper(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>'); }
+  function enLigne(t) {
+    return echapper(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\[([^\]]+)\]\((https:\/\/[^\s)"'<>]+)\)/g, '<a class="lien-texte" href="$2" target="_blank" rel="noopener">$1</a>');
+  }
   function miseEnPage(texteBrut) {
     var html = '', liste = '';
     function fermer() { if (liste) { html += '</' + liste + '>'; liste = ''; } }
