@@ -181,7 +181,7 @@
 <body>
   <div id="bandeau">
     <img src="logo-tsc.png" alt="Terrain Sud Conseil">
-    <h1>Orbit<small id="versionHaut">v3.5 · 21/12</small></h1>
+    <h1>Orbit<small id="versionHaut">v3.6 · 21/12</small></h1>
     <div class="droite"><span class="date" id="date"></span><button id="profil" type="button" aria-label="Profil et réglages"><img src="profil-jg.png" alt="Profil"></button></div>
   </div>
   <div id="milieu">
@@ -205,7 +205,7 @@
     <h2>Autres satellites</h2>
     <div class="grille" id="grillePlus"></div>
     <button class="fermer" type="button" data-fermer>Fermer</button>
-    <div id="version">Orbit v3.5 · 21/12/2026</div>
+    <div id="version">Orbit v3.6 · 21/12/2026</div>
   </div></div>
   <div class="voile" id="voileProfil"><div class="feuille">
     <div class="profil-tete"><img src="profil-jg.png" alt=""><div><h2 style="margin:0">Jérémy</h2><div class="petit">Identification et profil : bientôt</div></div></div>
@@ -436,18 +436,18 @@
   var PAGES = {
     bilan: { titre: '📋 Mon bilan', bouton: '🎙️ Répondre au bilan', prefixe: 'Bilan, ', badge: '📋 Réponse au bilan', notion: PAGE_BILAN },
     matin: { titre: '☀️ Mon matin', bouton: '🎙️ Une note pour ma journée', prefixe: 'Matin, ', badge: '☀️ Note pour ma journée', notion: 'https://www.notion.so/42bc6111d92181d4a6ddecd2588fb9ff' },
-    tri: { titre: '⚡ Trier mes notes', notion: 'https://www.notion.so/42bc6111d92181d4a6ddecd2588fb9ff' },
-    taches: { titre: '✅ Mes tâches', notion: 'https://www.notion.so/428c6111d92181379cb5fc781f423b04', liste: true },
-    projets: { titre: '🚀 Mes projets', notion: 'https://www.notion.so/428c6111d921817bb71cff5a67828d61', liste: true },
-    idees: { titre: '💡 Mes idées', notion: 'https://www.notion.so/428c6111d921816aa161dcde2a549150', liste: true },
-    semaine: { titre: '🗓️ Ma semaine', notion: 'https://www.notion.so/436c6111d9218121b970dff6f3c58a79', liste: true },
-    maintenant: { titre: '🧭 Je fais quoi maintenant ?', liste: true },
-    relances: { titre: '🔔 Mes relances', notion: 'https://www.notion.so/428c6111d92181379cb5fc781f423b04', liste: true },
-    rdv: { titre: '🤝 Mes rendez-vous', liste: true },
-    bilans: { titre: '📊 Mes bilans', liste: true },
-    veilles: { titre: '📰 Mes veilles', notion: 'https://www.notion.so/428c6111d92181dc9af2d041d4b018b8', liste: true },
-    habitudes: { titre: '🔁 Mes habitudes', liste: true },
-    equipe: { titre: '👥 Équipe (QG)', notion: 'https://www.notion.so/43dc6111d9218113b104d6627ebd6504', liste: true }
+    tri: { titre: '⚡ Trier mes notes', bouton: '🎙️ Corriger le tri', prefixe: 'Tri, ', notion: 'https://www.notion.so/42bc6111d92181d4a6ddecd2588fb9ff' },
+    taches: { titre: '✅ Mes tâches', bouton: '🎙️ Parler de mes tâches', prefixe: 'Tâches, ', notion: 'https://www.notion.so/428c6111d92181379cb5fc781f423b04', liste: true },
+    projets: { titre: '🚀 Mes projets', bouton: '🎙️ Parler de mes projets', prefixe: 'Projets, ', notion: 'https://www.notion.so/428c6111d921817bb71cff5a67828d61', liste: true },
+    idees: { titre: '💡 Mes idées', bouton: '🎙️ Ajouter ou corriger une idée', prefixe: 'Idées, ', notion: 'https://www.notion.so/428c6111d921816aa161dcde2a549150', liste: true },
+    semaine: { titre: '🗓️ Ma semaine', bouton: '🎙️ Organiser ma semaine', prefixe: 'Semaine, ', notion: 'https://www.notion.so/436c6111d9218121b970dff6f3c58a79', liste: true },
+    maintenant: { titre: '🧭 Je fais quoi maintenant ?', bouton: '🎙️ Dire ce que je fais', prefixe: 'Maintenant, ', liste: true },
+    relances: { titre: '🔔 Mes relances', bouton: '🎙️ Parler de mes relances', prefixe: 'Relances, ', notion: 'https://www.notion.so/428c6111d92181379cb5fc781f423b04', liste: true },
+    rdv: { titre: '🤝 Mes rendez-vous', bouton: '🎙️ Parler de mes rendez-vous', prefixe: 'Rendez-vous, ', liste: true },
+    bilans: { titre: '📊 Mes bilans', bouton: '🎙️ Commenter mes bilans', prefixe: 'Mes bilans, ', liste: true },
+    veilles: { titre: '📰 Mes veilles', bouton: '🎙️ Réagir à une veille', prefixe: 'Veilles, ', notion: 'https://www.notion.so/428c6111d92181dc9af2d041d4b018b8', liste: true },
+    habitudes: { titre: '🔁 Mes habitudes', bouton: '🎙️ Parler de mes habitudes', prefixe: 'Habitudes, ', liste: true },
+    equipe: { titre: '👥 Équipe (QG)', bouton: '🎙️ Parler de l\'équipe', prefixe: 'Équipe, ', notion: 'https://www.notion.so/43dc6111d9218113b104d6627ebd6504', liste: true }
   };
   function echapper(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function enLigne(t) { return echapper(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>'); }
@@ -510,11 +510,13 @@
     if (page.liste) {
       if (type === 'semaine') { decalageSemaine = 0; }
       document.getElementById('energie').classList.remove('visible');
-      document.getElementById('vueBas').classList.add('cache');
+      document.getElementById('vueBas').classList.toggle('cache', !page.prefixe);
       document.getElementById('vueAction').classList.remove('visible');
       vue.classList.add('ouverte');
       vueCorps.scrollTop = 0;
       history.pushState({ vue: type }, '');
+      sujetRdv = null;
+      majVueDictee();
       ouvrirListe(type);
       return;
     }
@@ -610,7 +612,7 @@
       });
   });
   ['bilan', 'tri'].forEach(function (t) { if (lireEnCours(t)) { suivre(t); } });
-  function fermerVue() { if (ecouteVue) { arreterVue(); } vue.classList.remove('ouverte'); vueActuelle = null; cacherToast(); }
+  function fermerVue() { if (ecouteVue) { arreterVue(); } vue.classList.remove('ouverte'); vueActuelle = null; sujetRdv = null; cacherToast(); }
   document.getElementById('retour').addEventListener('click', function () { history.back(); });
   window.addEventListener('popstate', function () { if (vue.classList.contains('ouverte')) { fermerVue(); } });
   function choisirMode(type) {
@@ -620,22 +622,35 @@
     modeBadge.style.display = 'inline-block';
     document.getElementById('annulerMode').addEventListener('click', function () { choisirMode(null); });
   }
-  // ---------- Dictée DANS la page (on reste sur le bilan ou le matin pour lire en parlant) ----------
+  // ---------- Dictée DANS la page (on reste sur la page pour lire en parlant) ----------
+  // Chaque page met son nom au début de la note : le tri sait ainsi de quoi elle parle.
+  var sujetRdv = null; // rendez-vous ouvert en fiche : la note porte alors son nom
+  function cleDictee() { return sujetRdv ? 'rdv:' + sujetRdv.id + sujetRdv.debut : vueActuelle; }
+  function prefixePage() {
+    if (sujetRdv) { return 'Rendez-vous « ' + sujetRdv.titre + ' » du ' + dateCourte(sujetRdv.debut) + ', '; }
+    if (vueActuelle === 'semaine') { return 'Semaine du ' + dateCourte(lundiDe(isoLocal(new Date()), decalageSemaine)) + ', '; }
+    return PAGES[vueActuelle].prefixe;
+  }
+  function changerSujetRdv(e) { if (ecouteVue) { arreterVue(); } sujetRdv = e; majVueDictee(); }
+  // Message sous le bouton de la page s'il est affiché (Bilan, Tri), sinon petit bandeau
+  function direVue(t) {
+    if (document.getElementById('vueAction').classList.contains('visible')) { vueEtat.textContent = t; } else { montrerToast(t); }
+  }
   var vueEnvoyer = document.getElementById('vueEnvoyer');
   var vueEffacer = document.getElementById('vueEffacer');
   var vueApercu = document.getElementById('vueApercu');
-  var dictees = { bilan: '', matin: '' };
+  var dictees = {};
   var recoVue = null, ecouteVue = false, acquisVue = '', defVue = '';
   function majVueDictee() {
     if (!vueActuelle || !PAGES[vueActuelle].prefixe) { return; }
-    var t = dictees[vueActuelle] || '';
+    var t = dictees[cleDictee()] || '';
     repondre.classList.toggle('ecoute', ecouteVue);
-    repondre.textContent = ecouteVue ? '⏺ J\'écoute… (appuie pour arrêter)' : (t ? '🎙️ Continuer' : PAGES[vueActuelle].bouton);
+    repondre.textContent = ecouteVue ? '⏺ J\'écoute… (appuie pour arrêter)' : (t ? '🎙️ Continuer' : (sujetRdv ? '🎙️ Une note pour ce rendez-vous' : PAGES[vueActuelle].bouton));
     vueEnvoyer.style.display = (!ecouteVue && t) ? 'block' : 'none';
     vueEffacer.style.display = (!ecouteVue && t) ? 'block' : 'none';
     vueApercu.textContent = t ? '« …' + t.slice(-70) + ' »' : '';
   }
-  function lancerRecoVue(type) {
+  function lancerRecoVue(cle) {
     recoVue = new Reco();
     recoVue.lang = 'fr-FR'; recoVue.continuous = true; recoVue.interimResults = true;
     recoVue.onresult = function (ev) {
@@ -644,16 +659,16 @@
         var r = ev.results[i];
         if (r.isFinal) { defVue = joindre(defVue, r[0].transcript); } else { prov += r[0].transcript; }
       }
-      dictees[type] = joindre(joindre(acquisVue, defVue), prov);
+      dictees[cle] = joindre(joindre(acquisVue, defVue), prov);
       majVueDictee();
     };
     recoVue.onerror = function (ev) {
       if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed' || ev.error === 'network') {
-        ecouteVue = false; vueEtat.textContent = ev.error === 'network' ? 'Pas de réseau pour la dictée.' : 'Micro refusé : autorise le micro pour cette page.';
+        ecouteVue = false; direVue(ev.error === 'network' ? 'Pas de réseau pour la dictée.' : 'Micro refusé : autorise-le.');
       }
     };
     recoVue.onend = function () {
-      if (ecouteVue) { acquisVue = joindre(acquisVue, defVue); defVue = ''; dictees[type] = acquisVue; try { lancerRecoVue(type); return; } catch (e) {} }
+      if (ecouteVue) { acquisVue = joindre(acquisVue, defVue); defVue = ''; dictees[cle] = acquisVue; try { lancerRecoVue(cle); return; } catch (e) {} }
       ecouteVue = false; majVueDictee();
     };
     try { recoVue.start(); } catch (e) {}
@@ -665,28 +680,28 @@
     majVueDictee();
   }
   repondre.addEventListener('click', function () {
-    var type = vueActuelle; if (!type) { return; }
+    if (!vueActuelle) { return; }
     if (ecouteVue) { arreterVue(); return; }
-    if (!Reco) { vueEtat.textContent = 'Dictée indisponible ici.'; return; }
-    ecouteVue = true; acquisVue = dictees[type] || ''; defVue = '';
-    lancerRecoVue(type);
+    if (!Reco) { direVue('Dictée indisponible ici.'); return; }
+    ecouteVue = true; acquisVue = dictees[cleDictee()] || ''; defVue = '';
+    lancerRecoVue(cleDictee());
     majVueDictee();
   });
   vueEnvoyer.addEventListener('click', function () {
     var type = vueActuelle; if (!type) { return; }
-    var note = (dictees[type] || '').trim(); if (!note) { return; }
-    var pre = PAGES[type].prefixe;
+    var note = (dictees[cleDictee()] || '').trim(); if (!note) { return; }
+    var pre = prefixePage();
     if (note.toLowerCase().indexOf(pre.slice(0, -2).toLowerCase()) !== 0) { note = pre + note; }
     var liste = lireAttente(); liste.push(note); ecrireAttente(liste);
-    dictees[type] = ''; majVueDictee();
-    vueEtat.textContent = type === 'bilan' ? '✅ Réponse envoyée, elle sera appliquée au prochain tri.' : '✅ Note envoyée.';
+    dictees[cleDictee()] = ''; majVueDictee();
+    direVue(type === 'bilan' ? '✅ Réponse envoyée, elle sera appliquée au prochain tri.' : '✅ Envoyée, prise en compte au prochain tri');
     viderAttente();
   });
   var minuteurVue = null;
   vueEffacer.addEventListener('click', function () {
     if (vueEffacer.textContent !== 'Sûr ?') { vueEffacer.textContent = 'Sûr ?'; minuteurVue = setTimeout(function () { vueEffacer.textContent = '✕'; }, 2500); return; }
     clearTimeout(minuteurVue); vueEffacer.textContent = '✕';
-    if (vueActuelle) { dictees[vueActuelle] = ''; } majVueDictee();
+    if (vueActuelle) { dictees[cleDictee()] = ''; } majVueDictee();
   });
   // ---------- La planète et ses satellites ----------
   // ouvre : page déjà branchée. Sinon, fiche « bientôt » qui dit ce que fera le satellite.
@@ -807,7 +822,7 @@
     return (CHARGEURS[type] || function () { return appel(type, null, 4); })().then(function (d) {
       if (!(type === 'semaine' && decalageSemaine)) { localStorage.setItem('nev:liste:' + type, JSON.stringify(d)); }
       if (type === 'taches' || type === 'relances') { majPastille(d); }
-      if (vueActuelle === type) { dessinerListe(type, d, ''); }
+      if (vueActuelle === type && !sujetRdv) { dessinerListe(type, d, ''); }
       return d;
     });
   }
@@ -939,6 +954,8 @@
   function montrerToast(texteBrut, annuler) {
     var toast = document.getElementById('toast'), bouton = document.getElementById('toastAnnuler');
     document.getElementById('toastTexte').textContent = texteBrut;
+    var bas = document.getElementById('vueBas'); // au-dessus du bouton pour dicter
+    toast.style.bottom = bas.offsetHeight ? (bas.offsetHeight + 12) + 'px' : '';
     bouton.style.display = annuler ? 'inline' : 'none';
     bouton.onclick = annuler ? function () { cacherToast(); annuler(); } : null;
     toast.classList.add('visible');
@@ -1142,6 +1159,7 @@
   // ---------- 🤝 Rendez-vous ----------
   function estRdv(e) { return !e.journee && e.famille !== 'Fériés' && !/ffbb|calendrier ccbb/i.test(e.agenda); }
   function dessinerRdv(d) {
+    if (sujetRdv) { changerSujetRdv(null); }
     var liste = (d.evenements || []).filter(estRdv);
     vueCorps.appendChild(el('p', 'petit', 'Tes rendez-vous des 14 prochains jours. Appuie sur l\'un d\'eux pour le préparer.'));
     if (!liste.length) { vueCorps.appendChild(el('p', '', 'Aucun rendez-vous prévu.')); return; }
@@ -1162,6 +1180,7 @@
   }
   function ficheRdv(e, d) {
     vueCorps.innerHTML = ''; vueCorps.scrollTop = 0;
+    changerSujetRdv(e);
     var retour = el('button', 'bouton-ligne', '← Tous les rendez-vous'); retour.type = 'button';
     retour.addEventListener('click', function () { dessinerListe('rdv', d, ''); });
     vueCorps.appendChild(retour);
@@ -1190,18 +1209,6 @@
         });
       }).catch(function () { zone.textContent = 'Mails indisponibles pour l\'instant.'; });
     }
-    vueCorps.appendChild(el('div', 'groupe', '🎙️ Préparer'));
-    var dicte = el('button', 'bouton-ligne', 'Dicter une note pour ce rendez-vous'); dicte.type = 'button';
-    dicte.addEventListener('click', function () {
-      history.back();
-      prefixe = 'Rendez-vous « ' + e.titre + ' » du ' + dateCourte(e.debut) + ', ';
-      modeBadge.innerHTML = '';
-      modeBadge.appendChild(el('span', '', '🤝 Note pour le rendez-vous '));
-      var x = el('span', '', '✕'); x.style.cssText = 'margin-left:6px;cursor:pointer';
-      x.addEventListener('click', function () { choisirMode(null); }); modeBadge.appendChild(x);
-      modeBadge.style.display = 'inline-block';
-    });
-    vueCorps.appendChild(dicte);
   }
 
   // ---------- 📊 Bilans ----------
