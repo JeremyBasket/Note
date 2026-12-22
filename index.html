@@ -152,16 +152,16 @@
   .tableau::-webkit-scrollbar { display: none; }
   .tableau .colonne .tete small { display: inline; margin-left: 8px; }
   @media (max-width: 899px) {
-    .tableau .colonne:not(.auj) .tete small { display: none; }
-    /* Les dates sont déjà dans les boutons des jours : on garde la place pour le contenu */
-    .haut-semaine.avec-jours .petit { display: none; }
-    .haut-semaine.avec-jours .filtres { margin-top: 6px; }
-    .haut-semaine.avec-jours { padding: 6px 0 4px; }
+    /* Tableau : les flèches passent à côté des jours, et le haut s'en va quand on descend */
+    .haut-semaine.avec-jours { position: static; padding: 6px 0 4px; }
+    .haut-semaine.avec-jours .entete-semaine { display: none; }
+    .haut-semaine.avec-jours .filtres { margin-top: 0; }
     .colonne > .tete + .case { margin-top: 8px; }
   }
   .choix-jour { display: flex; gap: 4px; margin-top: 8px; }
   .choix-jour button { flex: 1; min-width: 0; padding: 5px 0; border-radius: 10px; border: 2px solid transparent; background: var(--carte); color: var(--texte); font-size: 11px; line-height: 1.25; }
   .choix-jour button b { display: block; font-size: 16px; }
+  .choix-jour .fleche { flex: 0 0 28px; background: transparent; font-size: 14px; }
   .choix-jour button.auj { border-color: rgba(201,168,76,.6); }
   .choix-jour button.actif { background: var(--accent); border-color: var(--accent); color: var(--fond); }
   .colonne { flex: 0 0 100%; scroll-snap-align: center; background: rgba(0,0,0,.14); border: 2px solid transparent; border-radius: 14px; padding: 12px; }
@@ -259,7 +259,7 @@
 <body>
   <div id="bandeau">
     <img src="logo-tsc.png" alt="Terrain Sud Conseil">
-    <h1>Orbit<small id="versionHaut">v4.1 · 22/12</small></h1>
+    <h1>Orbit<small id="versionHaut">v4.2 · 22/12</small></h1>
     <div class="droite"><span class="date" id="date"></span><button id="profil" type="button" aria-label="Profil et réglages"><img src="profil-jg.png" alt="Profil"></button></div>
   </div>
   <div id="milieu">
@@ -283,7 +283,7 @@
     <h2>Autres satellites</h2>
     <div class="grille" id="grillePlus"></div>
     <button class="fermer" type="button" data-fermer>Fermer</button>
-    <div id="version">Orbit v4.1 · 22/12/2026</div>
+    <div id="version">Orbit v4.2 · 22/12/2026</div>
   </div></div>
   <div class="voile" id="voileProfil"><div class="feuille">
     <div class="profil-tete"><img src="profil-jg.png" alt=""><div><h2 style="margin:0">Jérémy</h2><div class="petit">Identification et profil : bientôt</div></div></div>
@@ -1270,9 +1270,15 @@
         jours.appendChild(b);
       })(i);
     }
+    var boutons = [].slice.call(jours.children);
+    [['◀', -1, 'Semaine précédente'], ['▶', 1, 'Semaine suivante']].forEach(function (f) {
+      var b = el('button', 'fleche', f[0]); b.type = 'button'; b.setAttribute('aria-label', f[2]);
+      b.addEventListener('click', function () { changerSemaine(f[1]); });
+      jours.insertBefore(b, f[1] < 0 ? jours.firstChild : null);
+    });
     function marquer() {
       var pas = tab.children[1].offsetLeft - tab.children[0].offsetLeft, n = Math.round(tab.scrollLeft / pas);
-      [].forEach.call(jours.children, function (b, i) { b.classList.toggle('actif', i === n); });
+      boutons.forEach(function (b, i) { b.classList.toggle('actif', i === n); });
     }
     tab.addEventListener('scroll', marquer, { passive: true }); marquer();
   }
