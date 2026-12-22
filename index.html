@@ -148,8 +148,23 @@
   .haut-semaine .entete-semaine { margin-top: 0; }
   #vue.semaine #vueCorps { padding-top: 0; }
   /* Tableau de la semaine : une colonne par jour (à faire glisser sur le téléphone, tout visible sur l'ordinateur) */
-  .tableau { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 6px -18px 0; padding: 0 18px 8px; scroll-padding: 0 18px; }
-  .colonne { flex: 0 0 84%; scroll-snap-align: start; background: rgba(0,0,0,.14); border: 2px solid transparent; border-radius: 14px; padding: 10px; }
+  .tableau { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 4px -18px 0; padding: 0 10px 8px; scroll-padding: 0 10px; scrollbar-width: none; }
+  .tableau::-webkit-scrollbar { display: none; }
+  .tableau .colonne .tete small { display: inline; margin-left: 8px; }
+  @media (max-width: 899px) {
+    .tableau .colonne:not(.auj) .tete small { display: none; }
+    /* Les dates sont déjà dans les boutons des jours : on garde la place pour le contenu */
+    .haut-semaine.avec-jours .petit { display: none; }
+    .haut-semaine.avec-jours .filtres { margin-top: 6px; }
+    .haut-semaine.avec-jours { padding: 6px 0 4px; }
+    .colonne > .tete + .case { margin-top: 8px; }
+  }
+  .choix-jour { display: flex; gap: 4px; margin-top: 8px; }
+  .choix-jour button { flex: 1; min-width: 0; padding: 5px 0; border-radius: 10px; border: 2px solid transparent; background: var(--carte); color: var(--texte); font-size: 11px; line-height: 1.25; }
+  .choix-jour button b { display: block; font-size: 16px; }
+  .choix-jour button.auj { border-color: rgba(201,168,76,.6); }
+  .choix-jour button.actif { background: var(--accent); border-color: var(--accent); color: var(--fond); }
+  .colonne { flex: 0 0 100%; scroll-snap-align: center; background: rgba(0,0,0,.14); border: 2px solid transparent; border-radius: 14px; padding: 12px; }
   .colonne.auj { border-color: var(--accent); }
   .colonne.passee { opacity: .7; }
   .colonne .tete { font-weight: 700; color: var(--accent); font-size: 16px; text-transform: capitalize; }
@@ -158,7 +173,7 @@
   .case.vide { display: none; }
   .case .moment { font-size: 12px; color: var(--doux); font-weight: 700; }
   .case.absolu .moment { color: #FFB4A8; }
-  .fiche { display: flex; gap: 8px; align-items: flex-start; background: var(--carte); border-left: 4px solid var(--doux); border-radius: 10px; padding: 8px 10px; margin-top: 6px; font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
+  .fiche { display: flex; gap: 8px; align-items: flex-start; background: var(--carte); border-left: 4px solid var(--doux); border-radius: 10px; padding: 10px 12px; margin-top: 6px; font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; }
   .fiche .t { flex: 1; min-width: 0; }
   .fiche .hh { display: block; font-size: 12px; color: var(--doux); }
   .fiche.bloc { border-color: var(--accent); }
@@ -226,10 +241,13 @@
     #vue.semaine #vueCorps { max-width: 1700px; padding-left: 28px; padding-right: 28px; }
     #vue.semaine .haut-semaine > * { max-width: 760px; margin-left: auto; margin-right: auto; }
     #vue.semaine .liste-semaine { max-width: 900px; margin: 0 auto; }
-    .tableau { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: repeat(6, auto); gap: 0 10px; margin: 6px 0 0; padding: 0; overflow: visible; }
-    .colonne { display: grid; grid-row: 1 / span 6; grid-template-rows: subgrid; align-content: start; }
+    .tableau { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: repeat(7, auto); gap: 0 10px; margin: 6px 0 0; padding: 0; overflow: visible; }
+    .colonne { display: grid; grid-row: 1 / span 7; grid-template-rows: subgrid; align-content: start; }
     .case.vide { display: block; visibility: hidden; }
-    .fiche { font-size: 14px; }
+    .choix-jour { display: none; }
+    .tableau .colonne .tete small { display: block; margin-left: 0; }
+    .colonne { padding: 10px; }
+    .fiche { font-size: 14px; padding: 8px 10px; }
     .rien { display: none; }
   }
   @media (min-width: 900px) and (max-width: 1150px) {
@@ -241,7 +259,7 @@
 <body>
   <div id="bandeau">
     <img src="logo-tsc.png" alt="Terrain Sud Conseil">
-    <h1>Orbit<small id="versionHaut">v4.0 · 22/12</small></h1>
+    <h1>Orbit<small id="versionHaut">v4.1 · 22/12</small></h1>
     <div class="droite"><span class="date" id="date"></span><button id="profil" type="button" aria-label="Profil et réglages"><img src="profil-jg.png" alt="Profil"></button></div>
   </div>
   <div id="milieu">
@@ -265,7 +283,7 @@
     <h2>Autres satellites</h2>
     <div class="grille" id="grillePlus"></div>
     <button class="fermer" type="button" data-fermer>Fermer</button>
-    <div id="version">Orbit v4.0 · 22/12/2026</div>
+    <div id="version">Orbit v4.1 · 22/12/2026</div>
   </div></div>
   <div class="voile" id="voileProfil"><div class="feuille">
     <div class="profil-tete"><img src="profil-jg.png" alt=""><div><h2 style="margin:0">Jérémy</h2><div class="petit">Identification et profil : bientôt</div></div></div>
@@ -1082,8 +1100,8 @@
     d.setDate(d.getDate() - j + 7 * (decalage || 0)); return isoLocal(d);
   }
   var decalageSemaine = 0;
-  var ICONE_MOMENT = { 'Matin': '🌅', 'Après-midi': '🌤️', 'Soir': '🌙' };
-  var ORDRE_MOMENT = { 'Matin': 1, 'Après-midi': 2, 'Soir': 3 };
+  var ICONE_MOMENT = { 'Matin': '🌅', 'Midi': '🍽️', 'Après-midi': '🌤️', 'Soir': '🌙' };
+  var ORDRE_MOMENT = { 'Matin': 1, 'Midi': 2, 'Après-midi': 3, 'Soir': 4 };
   var ICONE_FAMILLE = { 'Basket': '🏀', 'Perso': '📅', 'Formation': '🎓', 'Fériés': '🎉' };
   function ligneEv(h, texte, tag, classe) {
     var l = el('div', 'ligne-ev' + (classe ? ' ' + classe : ''));
@@ -1147,7 +1165,7 @@
   });
   function changerSemaine(pas) { decalageSemaine += pas; viserJour = true; message('Chargement…'); ouvrirListe('semaine'); }
   function allerAuJour() {
-    var cible = vueCorps.querySelector('.auj'), haut = vueCorps.querySelector('.haut-semaine');
+    var cible = vueCorps.querySelector('.colonne.auj, .jour.auj'), haut = vueCorps.querySelector('.haut-semaine');
     if (!cible) { vueCorps.scrollTop = 0; return; }
     if (cible.classList.contains('colonne')) {
       var tab = cible.parentNode; tab.scrollLeft = cible.offsetLeft - tab.firstChild.offsetLeft; vueCorps.scrollTop = 0; return;
@@ -1156,14 +1174,17 @@
   }
 
   // Tableau : ce qui est à faire absolument, puis les moments de la journée
-  var CASES = [['Journée', '📌 Journée'], ['Absolu', '⭐ À faire absolument'], ['Matin', '🌅 Matin'], ['Après-midi', '🌤️ Après-midi'], ['Soir', '🌙 Soir']];
+  var CASES = [['Journée', '📌 Journée'], ['Absolu', '⭐ À faire absolument'], ['Matin', '🌅 Matin'], ['Midi', '🍽️ Midi'], ['Après-midi', '🌤️ Après-midi'], ['Soir', '🌙 Soir']];
   function idNu(id) { return String(id || '').replace(/-/g, ''); }
   function heureDe(texteHoraire) {
     if (/^\s*midi/i.test(texteHoraire || '')) { return '12:00'; }
     var m = /(\d{1,2})\s*h\s*(\d{2})?/i.exec(texteHoraire || '');
     return m ? ('0' + m[1]).slice(-2) + ':' + (m[2] || '00') : '';
   }
-  function momentDe(e) { var h = +e.debut.slice(11, 13); return e.journee ? 'Journée' : h < 12 ? 'Matin' : h < 18 ? 'Après-midi' : 'Soir'; }
+  function momentDe(e) { var h = +e.debut.slice(11, 13); return e.journee ? 'Journée' : h < 12 ? 'Matin' : h < 14 ? 'Midi' : h < 18 ? 'Après-midi' : 'Soir'; }
+  function momentBloc(b) { var h = heureDe(b.horaire); return h >= '12:00' && h < '14:00' ? 'Midi' : b.moment; }
+  // Dans un même moment : par heure, et ce qui n'a pas d'heure à la fin
+  function parHeure(a, b) { return (a || '99').localeCompare(b || '99'); }
   function evDuJour(e, jour) {
     var debut = e.debut.slice(0, 10);
     return debut === jour || (e.journee && debut < jour && e.fin.slice(0, 10) > jour);
@@ -1237,15 +1258,33 @@
     bouton.addEventListener('click', basculer);
     return f;
   }
+  // Téléphone : les 7 jours en haut, pour voir où on est et sauter à un jour
+  function suivreJour(d, jours, auj) {
+    var tab = vueCorps.querySelector('.tableau');
+    for (var i = 0; i < 7; i++) {
+      (function (n) {
+        var jour = plusJours(d.debut, n), date = new Date(jour + 'T12:00:00');
+        var b = el('button', jour === auj ? 'auj' : '', date.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')); b.type = 'button';
+        b.appendChild(el('b', '', date.getDate()));
+        b.addEventListener('click', function () { var c = tab.children[n]; vueCorps.scrollTop = 0; tab.scrollTo({ left: c.offsetLeft - tab.children[0].offsetLeft, behavior: 'smooth' }); });
+        jours.appendChild(b);
+      })(i);
+    }
+    function marquer() {
+      var pas = tab.children[1].offsetLeft - tab.children[0].offsetLeft, n = Math.round(tab.scrollLeft / pas);
+      [].forEach.call(jours.children, function (b, i) { b.classList.toggle('actif', i === n); });
+    }
+    tab.addEventListener('scroll', marquer, { passive: true }); marquer();
+  }
   function dessinerTableau(d, evs, auj) {
     var tab = el('div', 'tableau');
     for (var i = 0; i < 7; i++) {
       (function (jour) {
-        var cases = { 'Journée': [], 'Absolu': [], 'Matin': [], 'Après-midi': [], 'Soir': [] };
+        var cases = { 'Journée': [], 'Absolu': [], 'Matin': [], 'Midi': [], 'Après-midi': [], 'Soir': [] };
         function ajouter(moment, h, noeud) { (cases[moment] || cases['Journée']).push({ h: h, n: noeud }); }
         prioritesDuJour(d, jour, auj).forEach(function (p) { ajouter('Absolu', '', ficheAbsolu(p)); });
         d.blocs.filter(function (b) { return b.jour && b.jour.slice(0, 10) === jour; })
-          .forEach(function (b) { ajouter(b.moment, heureDe(b.horaire), ficheBloc(b, d)); });
+          .forEach(function (b) { ajouter(momentBloc(b), heureDe(b.horaire), ficheBloc(b, d)); });
         evs.filter(function (e) { return evDuJour(e, jour); }).forEach(function (e) {
           var h = e.journee ? '' : heure(e.debut) + (e.fin.slice(0, 10) === jour ? ' à ' + heure(e.fin) : '');
           ajouter(momentDe(e), e.journee ? '' : e.debut.slice(11, 16),
@@ -1264,7 +1303,7 @@
           var l = cases[c[0]]; total += l.length;
           var boite = el('div', 'case' + (l.length ? '' : ' vide') + (c[0] === 'Absolu' ? ' absolu' : ''));
           boite.appendChild(el('div', 'moment', c[1]));
-          l.sort(function (a, b) { return a.h < b.h ? -1 : a.h > b.h ? 1 : 0; }).forEach(function (x) { boite.appendChild(x.n); });
+          l.sort(function (a, b) { return parHeure(a.h, b.h); }).forEach(function (x) { boite.appendChild(x.n); });
           col.appendChild(boite);
         });
         if (!total) { col.appendChild(el('div', 'rien', 'Rien de prévu.')); }
@@ -1293,7 +1332,10 @@
     filtres.style.gap = '5px';
     haut.appendChild(filtres); vueCorps.appendChild(haut);
     var evs = filtreSemaine === 'Club' ? sansDoublons(d.evenements) : mesEvenements(d.evenements);
-    if (filtreSemaine === 'Tableau') { dessinerTableau(d, evs, auj); return; }
+    if (filtreSemaine === 'Tableau') {
+      var jours = el('div', 'choix-jour'); haut.classList.add('avec-jours'); haut.appendChild(jours);
+      dessinerTableau(d, evs, auj); suivreJour(d, jours, auj); return;
+    }
     var zone = el('div', 'liste-semaine'); vueCorps.appendChild(zone);
     // Revue de la semaine : blocs faits sur les blocs déjà passés
     var passes = d.blocs.filter(function (b) { return b.jour && b.jour.slice(0, 10) <= auj; });
@@ -1309,8 +1351,8 @@
       absolus.forEach(function (p) { contenu.push(ligneEv('⭐', (p.fait ? '✅ ' : '') + p.titre, 'à faire absolument')); });
       if (filtreSemaine === 'Tout' || filtreSemaine === 'Blocs') {
         d.blocs.filter(function (b) { return b.jour && b.jour.slice(0, 10) === jour; })
-          .sort(function (a, b) { return (ORDRE_MOMENT[a.moment] || 9) - (ORDRE_MOMENT[b.moment] || 9) || heureDe(a.horaire).localeCompare(heureDe(b.horaire)); })
-          .forEach(function (b) { contenu.push(ligneEv(ICONE_MOMENT[b.moment] || '🧱', etatBloc(b) + (b.titre || ''), [b.horaire, b.domaine].filter(Boolean).join(' · '), 'bloc')); });
+          .sort(function (a, b) { return (ORDRE_MOMENT[momentBloc(a)] || 9) - (ORDRE_MOMENT[momentBloc(b)] || 9) || parHeure(heureDe(a.horaire), heureDe(b.horaire)); })
+          .forEach(function (b) { contenu.push(ligneEv(ICONE_MOMENT[momentBloc(b)] || '🧱', etatBloc(b) + (b.titre || ''), [b.horaire, b.domaine].filter(Boolean).join(' · '), 'bloc')); });
       }
       if (filtreSemaine !== 'Blocs' && filtreSemaine !== 'Tâches') {
         evs.filter(function (e) {
