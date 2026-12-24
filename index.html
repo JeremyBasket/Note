@@ -85,6 +85,7 @@
   #envoyer { background: var(--texte); color: var(--fond); flex: 2; }
   #envoyer:disabled { opacity: .4; }
   #effacer { background: transparent; color: var(--doux); border: 2px solid var(--carte); }
+  .ligne #joindre { flex: none; padding: 13px 16px; background: transparent; color: var(--texte); border: 2px solid var(--carte); }
   #effacer.confirmer { color: var(--rouge); border-color: var(--rouge); }
 
   /* Feuilles qui montent du bas (« Plus » et satellites à venir) */
@@ -124,7 +125,9 @@
   #vueBoutons { display: flex; gap: 8px; max-width: 560px; margin: 0 auto; }
   #repondre { flex: 1; padding: 16px; font-size: 18px; font-weight: 700; border-radius: 12px; border: none; background: var(--accent); color: var(--fond); touch-action: manipulation; }
   #repondre.ecoute { background: var(--rouge); color: var(--texte); animation: pulse 1.4s infinite; }
+  #vueEnvoyer:disabled { opacity: .4; }
   #vueEnvoyer { display: none; padding: 16px 14px; font-size: 16px; font-weight: 700; border-radius: 12px; border: none; background: var(--texte); color: var(--fond); }
+  #vueJoindre { padding: 16px 13px; font-size: 18px; border-radius: 12px; border: 2px solid var(--carte); background: transparent; color: var(--texte); }
   #vueEffacer { display: none; padding: 16px 12px; font-size: 16px; border-radius: 12px; border: 2px solid var(--carte); background: transparent; color: var(--doux); }
   /* Listes Notion (Tâches, Projets, Idées) */
   .filtres { display: flex; gap: 8px; margin: 12px 0 2px; }
@@ -132,6 +135,18 @@
   .filtres button.actif { background: var(--accent); border-color: var(--accent); color: var(--fond); font-weight: 700; }
   .groupe { font-size: 15px; color: var(--accent); font-weight: 700; margin: 18px 0 4px; }
   .groupe.retard { color: var(--alerte); }
+  .groupe.pliable { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: var(--carte); border: none; border-radius: 12px; padding: 13px 14px; margin: 10px 0 0; font-family: var(--police); font-size: 16px; touch-action: manipulation; }
+  .groupe.pliable .nom { flex: 1; min-width: 0; }
+  .groupe.pliable .alerte { color: var(--alerte); font-size: 13px; font-weight: 600; }
+  .groupe.pliable .fleche { transition: transform .15s; }
+  .groupe.pliable[aria-expanded="true"] .fleche { transform: rotate(90deg); }
+  .reglage.confirmer { border-color: var(--alerte); color: var(--alerte); font-weight: 700; }
+  /* Pièces jointes à une note */
+  .pieces { display: flex; flex-wrap: wrap; gap: 6px; max-width: 560px; margin: 0 auto; }
+  .pieces:not(:empty) { padding: 6px 0; }
+  .piece { display: flex; align-items: center; gap: 6px; max-width: 100%; background: var(--carte); color: var(--texte); border-radius: 16px; padding: 4px 4px 4px 12px; font-size: 13px; }
+  .piece span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 210px; }
+  .piece button { flex: none; width: 32px; height: 32px; border: none; border-radius: 50%; background: transparent; color: var(--doux); font-size: 15px; }
   .item { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--carte); }
   .item .rond-coche { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--accent); background: transparent; color: var(--fond); font-size: 18px; font-weight: 800; padding: 0; }
   .item.fait .rond-coche { background: var(--accent); }
@@ -147,6 +162,7 @@
   .barre span { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
   .lien-idee { display: block; color: var(--texte); text-decoration: none; }
   #toast { display: none; position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--texte); color: var(--fond); border-radius: 24px; padding: 10px 16px; font-size: 15px; font-weight: 600; z-index: 9; box-shadow: 0 6px 18px rgba(0,0,0,.4); white-space: nowrap; }
+  #toast { width: max-content; max-width: calc(100vw - 28px); white-space: normal; }
   #toast.visible { display: flex; gap: 14px; align-items: center; }
   #toast button { background: none; border: none; color: var(--fond); text-decoration: underline; font-weight: 800; font-size: 15px; padding: 0; }
   .item .quoi.ouvrable, .fiche .t.ouvrable, .ouvrable { cursor: pointer; }
@@ -313,7 +329,7 @@
 <body>
   <div id="bandeau">
     <img src="logo-tsc.png" alt="Terrain Sud Conseil">
-    <h1>Orbit<small id="versionHaut">v5.0.1 · 24/12</small></h1>
+    <h1>Orbit<small id="versionHaut">v5.1 · 24/12</small></h1>
     <div class="droite"><span class="date" id="date"></span><button id="profil" type="button" aria-label="Profil et réglages"><img src="profil-jg.png" alt="Profil"></button></div>
   </div>
   <div id="milieu">
@@ -327,7 +343,9 @@
   </div>
   <div id="bas">
     <textarea id="texte" placeholder="Ta note s'écrit ici. Tu peux aussi la taper ou la corriger."></textarea>
+    <div class="pieces" id="pieces"></div>
     <div class="ligne">
+      <button id="joindre" type="button" aria-label="Joindre une photo ou un document">📎</button>
       <button id="effacer" type="button">Effacer</button>
       <button id="envoyer" type="button" disabled>Envoyer</button>
     </div>
@@ -337,7 +355,7 @@
     <h2>Autres satellites</h2>
     <div class="grille" id="grillePlus"></div>
     <button class="fermer" type="button" data-fermer>Fermer</button>
-    <div id="version">Orbit v5.0.1 · 24/12/2026</div>
+    <div id="version">Orbit v5.1 · 24/12/2026</div>
   </div></div>
   <div class="voile" id="voileProfil"><div class="feuille">
     <div class="profil-tete"><img src="profil-jg.png" alt=""><div><h2 style="margin:0">Jérémy</h2><div class="petit">Identification et profil : bientôt</div></div></div>
@@ -366,6 +384,7 @@
     <button class="fermer" type="button" data-fermer>Annuler</button>
   </div></div>
   <div class="voile" id="voileFiche"><div class="feuille" id="fiche"></div></div>
+  <input type="file" id="choixFichier" multiple hidden>
   <div id="toast"><span id="toastTexte"></span><button id="toastAnnuler" type="button">Annuler</button></div>
 
   <div id="vue">
@@ -376,7 +395,8 @@
     <div id="vueCorps"></div>
     <div id="vueBas">
       <div id="vueApercu"></div>
-      <div id="vueBoutons"><button id="repondre" type="button"></button><button id="vueEnvoyer" type="button">Envoyer</button><button id="vueEffacer" type="button" aria-label="Effacer">✕</button></div>
+      <div class="pieces" id="vuePieces"></div>
+      <div id="vueBoutons"><button id="vueJoindre" type="button" aria-label="Joindre une photo ou un document">📎</button><button id="repondre" type="button"></button><button id="vueEnvoyer" type="button">Envoyer</button><button id="vueEffacer" type="button" aria-label="Effacer">✕</button></div>
     </div>
   </div>
 
@@ -431,7 +451,7 @@
     var n = lireAttente().length;
     attente.textContent = n ? (n + (n > 1 ? ' notes attendent' : ' note attend') + ' le réseau, envoi automatique.') : '';
   }
-  function majBouton() { envoyer.disabled = !texte.value.trim(); }
+  function majBouton() { var p = piecesDe('accueil'); envoyer.disabled = enEnvoi(p) || !(texte.value.trim() || p.length); }
   function joindre(a, b) { a = a.trim(); b = b.trim(); return a && b ? a + ' ' + b : (a || b); }
 
   // ---------- Dictée ----------
@@ -500,6 +520,72 @@
   }
   micro.addEventListener('click', function () { if (veutEcouter) { arreter(); } else { demarrer(); } });
 
+  // ---------- Pièces jointes : rangées dans le Drive par le script, leur lien part avec la note ----------
+  var pieces = {}; // par page : [{ nom, lien, envoi }]
+  var ciblePieces = 'accueil';
+  var TAILLE_MAX = 20 * 1024 * 1024;
+  function piecesDe(cle) { return pieces[cle] || []; }
+  function enEnvoi(liste) { return liste.some(function (p) { return p.envoi; }); }
+  function avecPieces(note, cle) {
+    var l = piecesDe(cle); if (!l.length) { return note; }
+    return (note || 'Document à ranger') + ' [📎 Pièce jointe, lien à garder avec la note : ' + l.map(function (p) { return p.nom + ' ' + p.lien; }).join(' ; ') + ']';
+  }
+  function viderPieces(cle) { delete pieces[cle]; majPieces(); }
+  function majPieces() {
+    dessinerPieces(document.getElementById('pieces'), 'accueil');
+    if (vueActuelle) { dessinerPieces(document.getElementById('vuePieces'), cleDictee()); majVueDictee(); }
+    majBouton();
+  }
+  function dessinerPieces(zone, cle) {
+    zone.innerHTML = '';
+    piecesDe(cle).forEach(function (p) {
+      var c = el('div', 'piece'), x = el('button', '', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Retirer ' + p.nom);
+      c.appendChild(el('span', '', (p.envoi ? '⏳ ' : '📎 ') + p.nom));
+      x.addEventListener('click', function () { retirerPiece(cle, p); });
+      c.appendChild(x); zone.appendChild(c);
+    });
+  }
+  function retirerPiece(cle, p) { pieces[cle] = piecesDe(cle).filter(function (y) { return y !== p; }); majPieces(); }
+  // Une photo de téléphone pèse lourd : on la réduit à 2000 points de large, ce qui reste bien lisible
+  function preparerFichier(f) {
+    function lire(blob) {
+      return new Promise(function (ok, non) {
+        var l = new FileReader(); l.onload = function () { ok(String(l.result).split(',')[1] || ''); }; l.onerror = function () { non(new Error('fichier illisible')); }; l.readAsDataURL(blob);
+      });
+    }
+    var tel = { nom: f.name || 'document', type: f.type || 'application/octet-stream' };
+    if (!/^image\/(jpeg|png|webp)$/.test(f.type) || f.size < 1500000 || !window.createImageBitmap) {
+      return lire(f).then(function (d) { tel.donnees = d; return tel; });
+    }
+    return createImageBitmap(f).then(function (img) {
+      var e = Math.min(1, 2000 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * e); c.height = Math.round(img.height * e); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      return new Promise(function (ok) { c.toBlob(ok, 'image/jpeg', 0.88); });
+    }).then(function (b) { if (!b) { throw new Error('image'); } return lire(b); }).then(function (d) {
+      return { nom: tel.nom.replace(/\.[^.]+$/, '') + '.jpg', type: 'image/jpeg', donnees: d };
+    }).catch(function () { return lire(f).then(function (d) { tel.donnees = d; return tel; }); });
+  }
+  function ajouterFichier(f, cle) {
+    if (f.size > TAILLE_MAX) { montrerToast('❌ ' + f.name + ' est trop lourd (20 Mo au maximum)'); return; }
+    var p = { nom: f.name || 'document', envoi: true };
+    pieces[cle] = piecesDe(cle).concat([p]); majPieces();
+    preparerFichier(f).then(function (x) { return appel('joindre', x, 9); }).then(function (r) {
+      p.nom = r.nom; p.lien = r.lien; p.envoi = false; majPieces();
+    }).catch(function (err) { retirerPiece(cle, p); dire(err); });
+  }
+  var choixFichier = document.getElementById('choixFichier');
+  choixFichier.addEventListener('change', function () {
+    Array.prototype.forEach.call(choixFichier.files, function (f) { ajouterFichier(f, ciblePieces); });
+    choixFichier.value = '';
+  });
+  function choisirFichier(cle) {
+    ciblePieces = cle;
+    if (!(lireCache().v >= 9)) { scriptPret(9).then(function (x) { montrerToast(x === true ? '📎 C\'est prêt, appuie encore une fois' : '📎 Marchera dès que le nouveau script (v9) sera collé'); }).catch(dire); return; }
+    choixFichier.click();
+  }
+  document.getElementById('joindre').addEventListener('click', function () { choisirFichier('accueil'); });
+  document.getElementById('vueJoindre').addEventListener('click', function () { if (vueActuelle) { choisirFichier(cleDictee()); } });
+
   // ---------- Envoi ----------
   function poster(note) {
     var corps = new URLSearchParams();
@@ -517,13 +603,13 @@
   }
   envoyer.addEventListener('click', function () {
     if (veutEcouter) { arreter(); }
-    var note = texte.value.trim();
+    var note = avecPieces(texte.value.trim(), 'accueil');
     if (!note) { return; }
     if (prefixe && note.toLowerCase().indexOf(prefixe.slice(0, -2).toLowerCase()) !== 0) { note = prefixe + note; }
     var etiquette = prefixe;
     choisirMode(null);
     var liste = lireAttente(); liste.push(note); ecrireAttente(liste);
-    texte.value = ''; localStorage.removeItem(CLE_BROUILLON); majBouton();
+    texte.value = ''; localStorage.removeItem(CLE_BROUILLON); viderPieces('accueil');
     etat.textContent = etiquette === 'Bilan, ' ? 'Réponse envoyée ✓ Elle sera appliquée demain matin.' : 'Note envoyée ✓ Elle sera rangée demain matin.';
     viderAttente();
   });
@@ -539,7 +625,7 @@
     clearTimeout(minuteur);
     effacer.classList.remove('confirmer'); effacer.textContent = 'Effacer';
     if (veutEcouter) { arreter(); }
-    texte.value = ''; localStorage.removeItem(CLE_BROUILLON); majBouton();
+    texte.value = ''; localStorage.removeItem(CLE_BROUILLON); viderPieces('accueil');
     etat.textContent = '';
   });
 
@@ -810,10 +896,11 @@
   var recoVue = null, ecouteVue = false, acquisVue = '', defVue = '';
   function majVueDictee() {
     if (!vueActuelle || !PAGES[vueActuelle].prefixe) { return; }
-    var t = dictees[cleDictee()] || '';
+    var t = dictees[cleDictee()] || '', pj = piecesDe(cleDictee());
+    dessinerPieces(document.getElementById('vuePieces'), cleDictee());
     repondre.classList.toggle('ecoute', ecouteVue);
     repondre.textContent = ecouteVue ? '⏺ J\'écoute… (appuie pour arrêter)' : (t ? '🎙️ Continuer' : (sujetRdv ? '🎙️ Une note pour ce rendez-vous' : PAGES[vueActuelle].bouton));
-    vueEnvoyer.style.display = (!ecouteVue && t) ? 'block' : 'none';
+    vueEnvoyer.style.display = (!ecouteVue && (t || pj.length)) ? 'block' : 'none'; vueEnvoyer.disabled = enEnvoi(pj);
     vueEffacer.style.display = (!ecouteVue && t) ? 'block' : 'none';
     vueApercu.textContent = t ? '« …' + t.slice(-70) + ' »' : '';
   }
@@ -856,11 +943,11 @@
   });
   vueEnvoyer.addEventListener('click', function () {
     var type = vueActuelle; if (!type) { return; }
-    var note = (dictees[cleDictee()] || '').trim(); if (!note) { return; }
+    var note = avecPieces((dictees[cleDictee()] || '').trim(), cleDictee()); if (!note) { return; }
     var pre = prefixePage();
     if (note.toLowerCase().indexOf(pre.slice(0, -2).toLowerCase()) !== 0) { note = pre + note; }
     var liste = lireAttente(); liste.push(note); ecrireAttente(liste);
-    dictees[cleDictee()] = ''; majVueDictee();
+    dictees[cleDictee()] = ''; delete pieces[cleDictee()]; majVueDictee();
     direVue(type === 'orbit' ? '✅ Envoyée, gardée pour la discussion Orbit' : type === 'bilan' ? '✅ Réponse envoyée, elle sera appliquée au prochain tri.' : '✅ Envoyée, prise en compte au prochain tri');
     viderAttente();
   });
@@ -917,14 +1004,28 @@
     document.getElementById('versionProfil').textContent = document.getElementById('version').textContent;
     voileProfil.classList.add('ouvert');
   });
-  document.getElementById('regCode').addEventListener('click', function () {
-    localStorage.removeItem(CLE_CODE); fermerVoiles(); montrerToast('Le code sera redemandé à la prochaine page.');
+  // Boutons sensibles : il faut appuyer deux fois (un double appui trop rapide ne compte pas)
+  function proteger(id, question, agir) {
+    var b = document.getElementById(id), normal = b.textContent, depuis = 0, minuteur = null;
+    function remettre() { clearTimeout(minuteur); depuis = 0; b.classList.remove('confirmer'); b.textContent = normal; }
+    b.addEventListener('click', function () {
+      if (!depuis) { depuis = Date.now(); b.classList.add('confirmer'); b.textContent = question; minuteur = setTimeout(remettre, 5000); return; }
+      if (Date.now() - depuis < 500) { return; }
+      remettre(); agir();
+    });
+    return remettre;
+  }
+  var remettreCode = proteger('regCode', '⚠️ Changer le code ? Appuie encore une fois pour confirmer', function () {
+    // L'ancien code reste en place tant qu'un nouveau n'est pas tapé
+    var code = (window.prompt('Nouveau code de l\'appli :') || '').trim();
+    if (!code) { montrerToast('Rien de changé, ton code est gardé'); return; }
+    localStorage.setItem(CLE_CODE, code); fermerVoiles(); montrerToast('✅ Nouveau code enregistré');
   });
-  document.getElementById('regCache').addEventListener('click', function () {
+  var remettreCache = proteger('regCache', '⚠️ Tout recharger ? Appuie encore une fois pour confirmer', function () {
     Object.keys(localStorage).forEach(function (k) { if (k.indexOf('nev:liste:') === 0 || k === CLE_AFFICHAGE) { localStorage.removeItem(k); } });
     location.reload();
   });
-  function fermerVoiles() { voileProfil.classList.remove('ouvert'); voilePlus.classList.remove('ouvert'); voileInfo.classList.remove('ouvert'); document.getElementById('voileReport').classList.remove('ouvert'); }
+  function fermerVoiles() { remettreCode(); remettreCache(); voileProfil.classList.remove('ouvert'); voilePlus.classList.remove('ouvert'); voileInfo.classList.remove('ouvert'); document.getElementById('voileReport').classList.remove('ouvert'); }
   function creerSat(s, parent) {
     var b = document.createElement('button');
     b.type = 'button'; b.className = 'sat' + (s.txt ? ' bientot' : '');
@@ -1042,7 +1143,7 @@
   }
   function dire(err) {
     var m = err && err.message;
-    montrerToast('❌ ' + (m === 'script' ? 'Il faut d\'abord coller le nouveau script (v8)' : m || 'pas de réseau'));
+    montrerToast('❌ ' + (m === 'script' ? 'Il faut d\'abord coller le nouveau script (v9)' : m || 'pas de réseau'));
   }
   function majPastille(d) {
     majPastilleRelances(d);
@@ -1126,13 +1227,26 @@
     if (vueTaches === 'domaine') {
       var doms = {};
       liste.forEach(function (t) { var k = t.domaine || 'Sans domaine'; (doms[k] = doms[k] || []).push(t); });
-      Object.keys(doms).sort(function (a, b) { return a.localeCompare(b); }).forEach(function (k) { groupe(k, doms[k].sort(parDate)); });
+      var rang = function (k) { var i = DOMAINES.indexOf(k); return k === 'Sans domaine' ? 99 : i < 0 ? 98 : i; };
+      Object.keys(doms).sort(function (a, b) { return rang(a) - rang(b) || a.localeCompare(b); }).forEach(function (k) { rien = false; domainePliable(k, doms[k].sort(parDate), auj); });
     } else {
       GROUPES_ORDRE.forEach(function (g) {
         groupe(g[1], liste.filter(function (t) { return groupeOrdre(t, auj) === g[0]; }).sort(g[2]), g[0] === 'rouge' ? 'rouge' : g[0] === 'retard' ? 'retard' : '');
       });
     }
     if (rien) { vueCorps.appendChild(el('p', '', 'Rien à faire ici. 🎉')); }
+  }
+  // Vue « Par domaine » : repliée au départ, un appui ouvre ou ferme (les retards restent visibles sur le titre)
+  var domainesOuverts = {};
+  function domainePliable(nom, l, auj) {
+    var b = el('button', 'groupe pliable'), corps = el('div'); b.type = 'button';
+    b.appendChild(el('span', 'fleche', '▸')); b.appendChild(el('span', 'nom', nom + ' (' + l.length + ')'));
+    var rouges = l.filter(function (t) { return t.codeRouge; }).length, retards = l.filter(function (t) { return !t.codeRouge && jourDe(t) && jourDe(t) < auj; }).length;
+    if (rouges || retards) { b.appendChild(el('span', 'alerte', [rouges ? '🚨 ' + rouges : '', retards ? '⏰ ' + retards : ''].filter(Boolean).join('  '))); }
+    function montrer() { b.setAttribute('aria-expanded', domainesOuverts[nom] ? 'true' : 'false'); corps.hidden = !domainesOuverts[nom]; }
+    b.addEventListener('click', function () { domainesOuverts[nom] = !domainesOuverts[nom]; montrer(); });
+    l.forEach(function (t) { corps.appendChild(ligneTache(t)); });
+    montrer(); vueCorps.appendChild(b); vueCorps.appendChild(corps);
   }
   // Tâches cochées depuis 7 jours, pour rattraper un appui par erreur
   function dessinerFaites(garder) {
@@ -1151,7 +1265,7 @@
         });
         li.appendChild(q); li.appendChild(b); zone.appendChild(li);
       });
-    }).catch(function (err) { zone.textContent = err && err.message === 'script' ? 'Cette vue marchera dès que le nouveau script (v8) sera collé.' : 'Problème : ' + (err && err.message || 'pas de réseau') + '.'; });
+    }).catch(function (err) { zone.textContent = err && err.message === 'script' ? 'Cette vue marchera dès que le nouveau script (v9) sera collé.' : 'Problème : ' + (err && err.message || 'pas de réseau') + '.'; });
   }
 
   // ---------- Garder toutes les listes d'accord entre elles ----------
@@ -1329,7 +1443,7 @@
       modifierNotion({ action: 'tache_modifier', id: t.id, champs: c }).then(function () { montrerToast('💾 Enregistré dans Notion'); }).catch(function (err) { majTache(t, avant); dire(err); });
     }
     enregistrerFiche = pret ? sauver : null;
-    if (!pret) { z.appendChild(el('p', 'petit', 'Pour modifier cette fiche, il faut d\'abord coller le nouveau script (v8). Cocher et reporter marchent déjà.')); }
+    if (!pret) { z.appendChild(el('p', 'petit', 'Pour modifier cette fiche, il faut d\'abord coller le nouveau script (v9). Cocher et reporter marchent déjà.')); }
     z.appendChild(champ('titre', Math.max(1, Math.ceil(String(t.titre || '').length / 34)), 'titre-fiche', 'Titre de la tâche'));
 
     sousTitre(z, 'Où j\'en suis');
@@ -1410,7 +1524,7 @@
       z.appendChild(el('div', 'petit', [p.statut, pct != null ? Math.round(pct) + ' %' : '', p.phase, p.domaine].filter(Boolean).join(' · ')));
       if (pct != null) { z.appendChild(barreProjet(pct)); }
       if (p.prochaine) { sousTitre(z, '➡️ Prochaine étape'); z.appendChild(el('div', '', p.prochaine)); }
-      var plan = el('div', '', lireCache().v >= 8 ? 'Chargement du plan…' : 'Le plan du projet s\'affichera dès que le nouveau script (v8) sera collé.'); plan.style.marginTop = '14px'; z.appendChild(plan);
+      var plan = el('div', '', lireCache().v >= 8 ? 'Chargement du plan…' : 'Le plan du projet s\'affichera dès que le nouveau script (v9) sera collé.'); plan.style.marginTop = '14px'; z.appendChild(plan);
       lienFiche(z, p.url, 'Ouvrir dans Notion');
       if (!(lireCache().v >= 8)) { return; }
       function remplir(r) {
@@ -1469,12 +1583,13 @@
         z.appendChild(zoneDates(b.jour, function (iso) {
           appel('bloc_reporter', { id: b.id, date: iso }, 8).then(function () { b.jour = iso; gardeSemaine(d); history.back(); montrerToast('⏭ Déplacé à ' + dateCourte(iso)); }).catch(dire);
         }));
-      } else { z.appendChild(el('div', 'petit', 'Possible dès que le nouveau script (v8) sera collé.')); }
+      } else { z.appendChild(el('div', 'petit', 'Possible dès que le nouveau script (v9) sera collé.')); }
       if (b.url) { lienFiche(z, b.url, 'Ouvrir dans Notion'); }
     });
   }
   // ---------- 🛠️ Orbit : les nouveautés, et le bouton pour parler à Claude de l'appli ----------
-  var NOUVEAUTES = [['v5.0 · 24/12', ['Tâches : nouveau classement et 5 vues', 'Appuie sur une tâche, un projet, une idée ou un bloc : sa fiche s\'ouvre ici', 'Reporter : 7 jours, 5 semaines ou n\'importe quel jour', 'Messages préparés par Claude, à relire et envoyer', 'Projets : barres en couleurs et plan du projet', '🧭 Maintenant : 3 propositions, avec la raison', '8 thèmes de couleurs (ta photo en haut à droite)']],
+  var NOUVEAUTES = [['v5.1 · 24/12', ['📎 Joindre une photo, une capture ou un document à une note', 'Tâches par domaine : le pro d\'abord, et chaque domaine s\'ouvre ou se replie d\'un appui', 'Retaper le code et Tout recharger demandent une confirmation', 'La barre tout en bas du téléphone n\'est plus verte (dès que le téléphone a mis Orbit à jour)']],
+    ['v5.0 · 24/12', ['Tâches : nouveau classement et 5 vues', 'Appuie sur une tâche, un projet, une idée ou un bloc : sa fiche s\'ouvre ici', 'Reporter : 7 jours, 5 semaines ou n\'importe quel jour', 'Messages préparés par Claude, à relire et envoyer', 'Projets : barres en couleurs et plan du projet', '🧭 Maintenant : 3 propositions, avec la raison', '8 thèmes de couleurs (ta photo en haut à droite)']],
     ['v4.0 à v4.2 · 22/12', ['La semaine en tableau, adaptée au téléphone et à l\'ordinateur']]];
   function dessinerOrbit() {
     vueCorps.appendChild(el('p', '', 'Une idée, un truc qui ne va pas ? Dicte-le avec le bouton du bas : ta note est rangée à part, sous le nom « Orbit », pour la discussion Claude d\'Orbit.'));
