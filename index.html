@@ -100,6 +100,16 @@
   .fermer { width: 100%; margin-top: 14px; padding: 12px; border-radius: 12px; border: 2px solid var(--carte); background: transparent; color: var(--texte); font-size: 16px; }
   #version { margin-top: 12px; font-size: 11px; color: var(--doux); text-align: center; opacity: .7; }
 
+  /* Bandeau de la version démo */
+  #bandeDemo { display: none; position: fixed; top: 0; left: 0; right: 0; height: 40px; z-index: 7; align-items: center; gap: 6px; padding: 0 8px 0 12px; background: #5B3FA0; color: #fff; font-size: 12.5px; font-weight: 700; }
+  #bandeDemo span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #bandeDemo button { flex: none; height: 32px; border: 1px solid rgba(255,255,255,.6); border-radius: 8px; background: transparent; color: #fff; font-size: 12.5px; padding: 0 9px; }
+  .demo #bandeDemo { display: flex; }
+  .demo body { padding-top: 50px; }
+  .demo #vue { top: 40px; }
+  .demo #systeme { width: min(92vw, 400px, calc(100dvh - 290px)); }
+  .demo #joindre, .demo #vueJoindre { display: none; }
+
   /* Pages Bilan, Matin et Tri, affichées dans l'appli */
   #vue { display: none; position: fixed; inset: 0; background: var(--fond); flex-direction: column; z-index: 5; }
   #vue.ouverte { display: flex; }
@@ -262,6 +272,8 @@
   .ligne-ev.passe { opacity: .55; }
   .encart { background: var(--carte); border-radius: 12px; padding: 10px 14px; margin: 12px 0; }
   .encart h3 { margin: 2px 0 6px; font-size: 15px; color: var(--accent); }
+  .ma-journee .fiche { background: color-mix(in srgb, var(--fond) 55%, var(--carte)); }
+  .ma-journee .fiche.absolu { background: rgba(214,69,69,.2); }
   .encart.alerte { border: 2px solid #E8A33D; }
   .petit { font-size: 13px; color: var(--doux); }
   .bouton-ligne { display: inline-block; margin: 6px 6px 0 0; padding: 8px 12px; border-radius: 10px; border: 2px solid var(--accent); background: transparent; color: var(--accent); font-size: 14px; font-weight: 700; text-decoration: none; }
@@ -311,8 +323,8 @@
     #vue.semaine #vueCorps { max-width: 1700px; padding-left: 28px; padding-right: 28px; }
     #vue.semaine .haut-semaine > * { max-width: 760px; margin-left: auto; margin-right: auto; }
     #vue.semaine .liste-semaine { max-width: 900px; margin: 0 auto; }
-    .tableau { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: repeat(7, auto); gap: 0 10px; margin: 6px 0 0; padding: 0; overflow: visible; }
-    .colonne { display: grid; grid-row: 1 / span 7; grid-template-rows: subgrid; align-content: start; }
+    .tableau { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: repeat(9, auto); gap: 0 10px; margin: 6px 0 0; padding: 0; overflow: visible; }
+    .colonne { display: grid; grid-row: 1 / span 9; grid-template-rows: subgrid; align-content: start; }
     .case.vide { display: block; visibility: hidden; }
     .choix-jour { display: none; }
     .tableau .colonne .tete small { display: block; margin-left: 0; }
@@ -329,7 +341,7 @@
 <body>
   <div id="bandeau">
     <img src="logo-tsc.png" alt="Terrain Sud Conseil">
-    <h1>Orbit<small id="versionHaut">v5.1 · 24/12</small></h1>
+    <h1>Orbit<small id="versionHaut">v5.2 · 24/12</small></h1>
     <div class="droite"><span class="date" id="date"></span><button id="profil" type="button" aria-label="Profil et réglages"><img src="profil-jg.png" alt="Profil"></button></div>
   </div>
   <div id="milieu">
@@ -355,7 +367,7 @@
     <h2>Autres satellites</h2>
     <div class="grille" id="grillePlus"></div>
     <button class="fermer" type="button" data-fermer>Fermer</button>
-    <div id="version">Orbit v5.1 · 24/12/2026</div>
+    <div id="version">Orbit v5.2 · 24/12/2026</div>
   </div></div>
   <div class="voile" id="voileProfil"><div class="feuille">
     <div class="profil-tete"><img src="profil-jg.png" alt=""><div><h2 style="margin:0">Jérémy</h2><div class="petit">Identification et profil : bientôt</div></div></div>
@@ -364,6 +376,7 @@
     <button class="reglage" type="button" id="regSaison"></button>
     <button class="reglage" type="button" id="regSoir"></button>
     <h2 style="margin-top:18px">⚙️ Réglages</h2>
+    <button class="reglage" type="button" id="regDemo">🧪 Ouvrir la démo (semaine bien remplie, inventée)</button>
     <button class="reglage" type="button" id="regCode">🔑 Retaper le code de l'appli</button>
     <button class="reglage" type="button" id="regCache">🔄 Tout recharger (vider la mémoire de l'appli)</button>
     <button id="installer" type="button">📲 Mettre sur l'écran d'accueil</button>
@@ -387,6 +400,8 @@
   <input type="file" id="choixFichier" multiple hidden>
   <div id="toast"><span id="toastTexte"></span><button id="toastAnnuler" type="button">Annuler</button></div>
 
+  <div id="bandeDemo"><span>🧪 Version démo</span><button type="button" id="demoZero">↺ Remettre à zéro</button><button type="button" id="demoQuitter">Quitter</button></div>
+
   <div id="vue">
     <div id="vueHaut"><button id="retour" type="button">← Retour</button><div id="vueTitre"></div></div>
     <div id="vueAction"><button id="faireBilan" type="button">🌙 Faire mon bilan</button><div id="vueEtat"></div>
@@ -402,6 +417,14 @@
 
 <script>
 (function () {
+  // ---------- Version démo (adresse terminée par ?demo) : semaine inventée, rien n'est lu ni écrit dans le vrai Notion ----------
+  var DEMO = /[?&]demo\b/.test(location.search);
+  var localStorage = DEMO ? window.sessionStorage : window.localStorage; // la démo a sa mémoire à part, effacée à la fermeture
+  if (DEMO) {
+    document.documentElement.classList.add('demo');
+    ['nev:theme', 'nev:themeSoir'].forEach(function (k) { var v = window.localStorage.getItem(k); if (v && !localStorage.getItem(k)) { localStorage.setItem(k, v); } });
+    localStorage.setItem('nev:code', 'demo');
+  }
   // ---------- Thèmes de couleurs (gardés sur l'appareil) ----------
   var THEMES = [['foret', 'Forêt', '#1B4332', '#C9A84C'], ['printemps', 'Printemps', '#E6F2D8', '#3E8E5A'], ['ete', 'Été', '#F2B632', '#7A2E0E'], ['automne', 'Automne', '#7A2E0E', '#E08A2E'],
     ['hiver', 'Hiver', '#1F3A5F', '#BBD4EE'], ['nuit', 'Nuit', '#111827', '#A78BFA'], ['terrain', 'Terrain', '#D2691E', '#1A1A1A'], ['ivoire', 'Ivoire', '#F7F4EC', '#1B4332']];
@@ -588,6 +611,7 @@
 
   // ---------- Envoi ----------
   function poster(note) {
+    if (DEMO) { note = 'Orbit, démo : ' + note; } // retour sur l'appli, jamais une vraie tâche
     var corps = new URLSearchParams();
     corps.append(CHAMP, note);
     return fetch(FORMULAIRE, { method: 'POST', mode: 'no-cors', body: corps });
@@ -610,7 +634,7 @@
     choisirMode(null);
     var liste = lireAttente(); liste.push(note); ecrireAttente(liste);
     texte.value = ''; localStorage.removeItem(CLE_BROUILLON); viderPieces('accueil');
-    etat.textContent = etiquette === 'Bilan, ' ? 'Réponse envoyée ✓ Elle sera appliquée demain matin.' : 'Note envoyée ✓ Elle sera rangée demain matin.';
+    etat.textContent = DEMO ? 'Retour envoyé ✓ Il est gardé pour la discussion Orbit.' : etiquette === 'Bilan, ' ? 'Réponse envoyée ✓ Elle sera appliquée demain matin.' : 'Note envoyée ✓ Elle sera rangée demain matin.';
     viderAttente();
   });
 
@@ -656,7 +680,15 @@
   var PAGE_BILAN = 'https://www.notion.so/437c6111d9218153a67fe52ed5de19c4';
   var SCRIPT_BILAN = 'https://script.google.com/macros/s/AKfycbzDKciRZjQzBfLizUkjwDC7ONItTjtARbFVvybBoc0LMa_KwmJ_N0V-XY1vb1Z9_3djcQ/exec';
   var CLE_CODE = 'nev:code';
+  var chargeDemo = null;
+  function scriptDemo(corps) {
+    chargeDemo = chargeDemo || new Promise(function (ok, non) {
+      var s = document.createElement('script'); s.src = 'demo.js?v=5.2'; s.onload = ok; s.onerror = function () { chargeDemo = null; non(new Error('pas de réseau')); }; document.head.appendChild(s);
+    });
+    return chargeDemo.then(function () { return window.demoOrbit(corps, localStorage); });
+  }
   function appelScript(corps) {
+    if (DEMO) { return scriptDemo(corps); }
     var code = localStorage.getItem(CLE_CODE);
     if (!code) {
       code = (window.prompt('Code de l\'appli (une seule fois) :') || '').trim();
@@ -729,6 +761,15 @@
     var rapport = garde.length ? miseEnPage(garde.join('\n')) : '<p style="color:var(--doux)">Pas de rapport détaillé pour l\'instant.</p>';
     vueCorps.innerHTML = intro + '<div id="vueSous">Dernier rangement · ' + echapper(matin.titre || '') + '</div>' + rapport + lien;
   }
+  // Page Matin : la journée vient de « Ma journée » (comme la Semaine). Dans le texte de Claude, on replie ce qui la redirait autrement.
+  function texteDuMatin(t) {
+    var garde = [], double = [], cible = garde;
+    String(t).split('\n').forEach(function (l) {
+      if (/^#{1,3}\s/.test(l.trim())) { cible = /aujourd.hui|rendez-vous|blocs? du jour/i.test(l) ? double : garde; }
+      cible.push(l);
+    });
+    return miseEnPage(garde.join('\n')) + (double.length ? '<details><summary>Ce que Claude avait écrit ce matin sur ta journée</summary>' + miseEnPage(double.join('\n')) + '</details>' : '');
+  }
   function dessiner(type, info) {
     if (type === 'tri') { dessinerTri(info); return; }
     var page = PAGES[type];
@@ -738,7 +779,7 @@
       if (type === 'matin') { placerJournee(); }
       return;
     }
-    var corps = miseEnPage(info.texte);
+    var corps = type === 'matin' ? texteDuMatin(info.texte) : miseEnPage(info.texte);
     var sous = echapper(info.titre || '') + (info.message ? ' · ' + echapper(info.message) : '');
     if (type === 'bilan' && !estDuJour(info.titre)) {
       vueCorps.innerHTML = '<div id="vueSous">Pas encore de bilan aujourd\'hui.</div><details><summary>Bilan précédent : ' + sous + '</summary>' + corps + '</details>' + lien;
@@ -948,7 +989,7 @@
     if (note.toLowerCase().indexOf(pre.slice(0, -2).toLowerCase()) !== 0) { note = pre + note; }
     var liste = lireAttente(); liste.push(note); ecrireAttente(liste);
     dictees[cleDictee()] = ''; delete pieces[cleDictee()]; majVueDictee();
-    direVue(type === 'orbit' ? '✅ Envoyée, gardée pour la discussion Orbit' : type === 'bilan' ? '✅ Réponse envoyée, elle sera appliquée au prochain tri.' : '✅ Envoyée, prise en compte au prochain tri');
+    direVue(DEMO ? '✅ Retour envoyé pour la discussion Orbit' : type === 'orbit' ? '✅ Envoyée, gardée pour la discussion Orbit' : type === 'bilan' ? '✅ Réponse envoyée, elle sera appliquée au prochain tri.' : '✅ Envoyée, prise en compte au prochain tri');
     viderAttente();
   });
   var minuteurVue = null;
@@ -1004,6 +1045,10 @@
     document.getElementById('versionProfil').textContent = document.getElementById('version').textContent;
     voileProfil.classList.add('ouvert');
   });
+  document.getElementById('regDemo').style.display = DEMO ? 'none' : '';
+  document.getElementById('regDemo').addEventListener('click', function () { location.href = './?demo'; });
+  document.getElementById('demoQuitter').addEventListener('click', function () { location.href = './'; });
+  document.getElementById('demoZero').addEventListener('click', function () { localStorage.clear(); location.reload(); });
   // Boutons sensibles : il faut appuyer deux fois (un double appui trop rapide ne compte pas)
   function proteger(id, question, agir) {
     var b = document.getElementById(id), normal = b.textContent, depuis = 0, minuteur = null;
@@ -1270,6 +1315,7 @@
 
   // ---------- Garder toutes les listes d'accord entre elles ----------
   function redessiner() {
+    if (vueActuelle === 'matin') { var j = lireListe('journee'); if (j) { dessinerJournee(j); } return; }
     if (!vueActuelle || !donneesVue || sujetRdv || !PAGES[vueActuelle].liste) { return; }
     if (vueActuelle === 'taches' && vueTaches === 'faites') { return; }
     dessinerListe(vueActuelle, donneesVue, '');
@@ -1588,7 +1634,8 @@
     });
   }
   // ---------- 🛠️ Orbit : les nouveautés, et le bouton pour parler à Claude de l'appli ----------
-  var NOUVEAUTES = [['v5.1 · 24/12', ['📎 Joindre une photo, une capture ou un document à une note', 'Tâches par domaine : le pro d\'abord, et chaque domaine s\'ouvre ou se replie d\'un appui', 'Retaper le code et Tout recharger demandent une confirmation', 'La barre tout en bas du téléphone n\'est plus verte (dès que le téléphone a mis Orbit à jour)']],
+  var NOUVEAUTES = [['v5.2 · 24/12', ['☀️ Matin et 🗓️ Semaine montrent la même journée : mêmes priorités, mêmes blocs, mêmes tâches', '🧪 Version démo avec une semaine bien remplie (ta photo en haut à droite)']],
+    ['v5.1 · 24/12', ['📎 Joindre une photo, une capture ou un document à une note', 'Tâches par domaine : le pro d\'abord, et chaque domaine s\'ouvre ou se replie d\'un appui', 'Retaper le code et Tout recharger demandent une confirmation', 'La barre tout en bas du téléphone n\'est plus verte (dès que le téléphone a mis Orbit à jour)']],
     ['v5.0 · 24/12', ['Tâches : nouveau classement et 5 vues', 'Appuie sur une tâche, un projet, une idée ou un bloc : sa fiche s\'ouvre ici', 'Reporter : 7 jours, 5 semaines ou n\'importe quel jour', 'Messages préparés par Claude, à relire et envoyer', 'Projets : barres en couleurs et plan du projet', '🧭 Maintenant : 3 propositions, avec la raison', '8 thèmes de couleurs (ta photo en haut à droite)']],
     ['v4.0 à v4.2 · 22/12', ['La semaine en tableau, adaptée au téléphone et à l\'ordinateur']]];
   function dessinerOrbit() {
@@ -1733,7 +1780,7 @@
   }
 
   // Tableau : ce qui est à faire absolument, puis les moments de la journée
-  var CASES = [['Journée', '📌 Journée'], ['Absolu', '⭐ À faire absolument'], ['Matin', '🌅 Matin'], ['Midi', '🍽️ Midi'], ['Après-midi', '🌤️ Après-midi'], ['Soir', '🌙 Soir']];
+  var CASES = [['Journée', '📌 Journée'], ['Absolu', '⭐ À faire absolument'], ['Matin', '🌅 Matin'], ['Midi', '🍽️ Midi'], ['Après-midi', '🌤️ Après-midi'], ['Soir', '🌙 Soir'], ['Aussi', '▫️ Aussi à faire ce jour'], ['Retard', '⏰ En retard']];
   function idNu(id) { return String(id || '').replace(/-/g, ''); }
   function heureDe(texteHoraire) {
     if (/^\s*midi/i.test(texteHoraire || '')) { return '12:00'; }
@@ -1781,7 +1828,9 @@
     b.textContent = etat === 'fait' ? '✓' : '';
     b.setAttribute('aria-label', quoi + ' : ' + (etat === 'fait' ? 'fait' : etat === 'moitie' ? 'à moitié fait' : 'pas fait'));
   }
-  function gardeSemaine(d) { if (!decalageSemaine) { localStorage.setItem('nev:liste:semaine', JSON.stringify(d)); } }
+  function gardeSemaine(d) {
+    if (d.duMatin) { var j = lireListe('journee'); if (j) { j.jour = d; localStorage.setItem('nev:liste:journee', JSON.stringify(j)); } return; }
+    if (!decalageSemaine) { localStorage.setItem('nev:liste:semaine', JSON.stringify(d)); } }
   function ficheBloc(b, d) {
     var bouton = el('button'); bouton.type = 'button';
     function etat() { return b.fait ? 'fait' : b.moitie ? 'moitie' : 'non'; }
@@ -1802,9 +1851,9 @@
     });
     return f;
   }
-  function ficheAbsolu(p) {
+  function ficheAbsolu(p, simple) {
     var bouton = el('button'); bouton.type = 'button';
-    var f = fiche('absolu', '', p.titre, '', bouton);
+    var f = fiche(simple ? '' : 'absolu', '', p.titre, p.sous || '', bouton);
     function peindre() { peindrePastille(bouton, p.fait ? 'fait' : 'non', p.titre); f.classList.toggle('fini', p.fait); }
     peindre();
     function basculer() {
@@ -1846,39 +1895,57 @@
     }
     tab.addEventListener('scroll', marquer, { passive: true }); marquer();
   }
+  // Les tâches d'un jour qui ne sont pas déjà dans « À faire absolument »
+  function autresTaches(jour, absolus) {
+    return tachesCache().filter(function (t) { return jourDe(t) === jour && !absolus.some(function (p) { return idNu(p.id) === idNu(t.id); }); }).sort(parPoids);
+  }
+  function tachesEnRetard(auj, absolus) {
+    return tachesCache().filter(function (t) { return jourDe(t) && jourDe(t) < auj && t.statut !== 'En attente' && !absolus.some(function (p) { return idNu(p.id) === idNu(t.id); }); }).sort(parPoids);
+  }
+  // Le contenu d'une journée. Les pages Matin et Semaine passent toutes les deux par ici : elles disent donc la même chose.
+  function remplirJour(col, d, jour, auj, evs) {
+    var cases = {}, absolus = prioritesDuJour(d, jour, auj), total = 0;
+    CASES.forEach(function (c) { cases[c[0]] = []; });
+    function ajouter(moment, h, noeud) { (cases[moment] || cases['Journée']).push({ h: h, n: noeud }); }
+    absolus.forEach(function (p) { ajouter('Absolu', '', ficheAbsolu(p)); });
+    d.blocs.filter(function (b) { return b.jour && b.jour.slice(0, 10) === jour && !/^ANNULÉ/.test(b.titre || ''); })
+      .forEach(function (b) { ajouter(momentBloc(b), heureDe(b.horaire), ficheBloc(b, d)); });
+    evs.filter(function (e) { return evDuJour(e, jour); }).forEach(function (e) {
+      var h = e.journee ? '' : heure(e.debut) + (e.fin.slice(0, 10) === jour ? ' à ' + heure(e.fin) : '');
+      ajouter(momentDe(e), e.journee ? '' : e.debut.slice(11, 16),
+        fiche(e.famille === 'Basket' ? 'basket' : e.famille === 'Fériés' ? 'fete' : '', h, (ICONE_FAMILLE[e.famille] || '📅') + ' ' + e.titre, e.lieu || ''));
+    });
+    // Dates fixes (anniversaire…) et cartes ajoutées à la main dans Notion : elles n'existent que dans « Ma semaine complète »
+    (d.cartes || []).filter(function (c) { return c.jour && c.jour.slice(0, 10) === jour && !/^(bloc|agenda|tache):/.test(c.source || ''); })
+      .forEach(function (c) { ajouter(/absolument/.test(c.moment || '') ? 'Absolu' : c.moment, c.heure || '', fiche(/^fixe:/.test(c.source || '') ? 'fete' : '', '', c.titre, c.lieu || '')); });
+    autresTaches(jour, absolus).forEach(function (t) { ajouter('Aussi', '', ficheAbsolu({ id: t.id, titre: t.titre, fait: false, sous: t.statut === 'En attente' ? 'en attente' + (t.attente ? ' : ' + t.attente : '') : t.domaine }, 'simple')); });
+    if (jour === auj) {
+      var retard = tachesEnRetard(auj, absolus);
+      if (retard.length) {
+        var f = fiche('', '', retard.length + (retard.length > 1 ? ' tâches en retard' : ' tâche en retard'), 'Appuie pour les voir');
+        rendreOuvrable(f.querySelector('.t'), function () { vueTaches = 'ordre'; history.back(); setTimeout(function () { ouvrir('taches'); }, 50); });
+        ajouter('Retard', '', f);
+      }
+    }
+    CASES.forEach(function (c) {
+      var l = cases[c[0]]; total += l.length;
+      var boite = el('div', 'case' + (l.length ? '' : ' vide') + (c[0] === 'Absolu' ? ' absolu' : ''));
+      boite.appendChild(el('div', 'moment', c[1]));
+      l.sort(function (a, b) { return parHeure(a.h, b.h); }).forEach(function (x) { boite.appendChild(x.n); });
+      col.appendChild(boite);
+    });
+    if (!total) { col.appendChild(el('div', 'rien', 'Rien de prévu.')); }
+  }
   function dessinerTableau(d, evs, auj) {
     var tab = el('div', 'tableau');
     for (var i = 0; i < 7; i++) {
-      (function (jour) {
-        var cases = { 'Journée': [], 'Absolu': [], 'Matin': [], 'Midi': [], 'Après-midi': [], 'Soir': [] };
-        function ajouter(moment, h, noeud) { (cases[moment] || cases['Journée']).push({ h: h, n: noeud }); }
-        prioritesDuJour(d, jour, auj).forEach(function (p) { ajouter('Absolu', '', ficheAbsolu(p)); });
-        d.blocs.filter(function (b) { return b.jour && b.jour.slice(0, 10) === jour; })
-          .forEach(function (b) { ajouter(momentBloc(b), heureDe(b.horaire), ficheBloc(b, d)); });
-        evs.filter(function (e) { return evDuJour(e, jour); }).forEach(function (e) {
-          var h = e.journee ? '' : heure(e.debut) + (e.fin.slice(0, 10) === jour ? ' à ' + heure(e.fin) : '');
-          ajouter(momentDe(e), e.journee ? '' : e.debut.slice(11, 16),
-            fiche(e.famille === 'Basket' ? 'basket' : e.famille === 'Fériés' ? 'fete' : '', h, (ICONE_FAMILLE[e.famille] || '📅') + ' ' + e.titre, e.lieu || ''));
-        });
-        // Dates fixes (anniversaire…) et cartes ajoutées à la main dans Notion : elles n'existent que dans « Ma semaine complète »
-        (d.cartes || []).filter(function (c) { return c.jour && c.jour.slice(0, 10) === jour && !/^(bloc|agenda|tache):/.test(c.source || ''); })
-          .forEach(function (c) { ajouter(/absolument/.test(c.moment || '') ? 'Absolu' : c.moment, c.heure || '', fiche(/^fixe:/.test(c.source || '') ? 'fete' : '', '', c.titre, c.lieu || '')); });
-        var col = el('div', 'colonne' + (jour === auj ? ' auj' : jour < auj ? ' passee' : ''));
-        var date = new Date(jour + 'T12:00:00');
-        var tete = el('div', 'tete', date.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' }));
-        tete.appendChild(el('small', '', jour === auj ? 'aujourd\'hui' : date.toLocaleDateString('fr-FR', { month: 'long' })));
-        col.appendChild(tete);
-        var total = 0;
-        CASES.forEach(function (c) {
-          var l = cases[c[0]]; total += l.length;
-          var boite = el('div', 'case' + (l.length ? '' : ' vide') + (c[0] === 'Absolu' ? ' absolu' : ''));
-          boite.appendChild(el('div', 'moment', c[1]));
-          l.sort(function (a, b) { return parHeure(a.h, b.h); }).forEach(function (x) { boite.appendChild(x.n); });
-          col.appendChild(boite);
-        });
-        if (!total) { col.appendChild(el('div', 'rien', 'Rien de prévu.')); }
-        tab.appendChild(col);
-      })(plusJours(d.debut, i));
+      var jour = plusJours(d.debut, i), date = new Date(jour + 'T12:00:00');
+      var col = el('div', 'colonne' + (jour === auj ? ' auj' : jour < auj ? ' passee' : ''));
+      var tete = el('div', 'tete', date.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' }));
+      tete.appendChild(el('small', '', jour === auj ? 'aujourd\'hui' : date.toLocaleDateString('fr-FR', { month: 'long' })));
+      col.appendChild(tete);
+      remplirJour(col, d, jour, auj, evs);
+      tab.appendChild(col);
     }
     vueCorps.appendChild(tab);
   }
@@ -1942,6 +2009,7 @@
             var l = ligneEv('tâche', '▫️ ' + t.titre, t.domaine || ''); rendreOuvrable(l, function () { ouvrirTache(t); }); contenu.push(l);
           });
       }
+      if (filtreSemaine === 'Tout' && jour === auj && tachesEnRetard(auj, absolus).length) { contenu.push(ligneEv('⏰', tachesEnRetard(auj, absolus).length + ' en retard (à voir dans Tâches)')); }
       var tj = el('div', 'jour' + (jour === auj ? ' auj' : ''), new Date(jour + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + (jour === auj ? ' · aujourd\'hui' : ''));
       zone.appendChild(tj);
       if (!contenu.length) { zone.appendChild(el('div', 'petit', 'Rien de prévu.')); }
@@ -2264,7 +2332,8 @@
   function chargerJournee() {
     Promise.all([appel('taches', null, 5), appel('semaine', { debut: isoLocal(new Date()), jours: 1 }), appel('rituels')]).then(function (r) {
       localStorage.setItem('nev:liste:taches', JSON.stringify(r[0])); majPastille(r[0]);
-      var j = { taches: r[0].taches, jour: r[1], rituels: r[2].rituels, le: isoLocal(new Date()) };
+      r[1].duMatin = true;
+      var j = { jour: r[1], rituels: r[2].rituels, le: isoLocal(new Date()) };
       localStorage.setItem('nev:liste:journee', JSON.stringify(j));
       if (vueActuelle === 'matin') { dessinerJournee(j); }
     }).catch(function () {});
@@ -2274,32 +2343,17 @@
     z.innerHTML = '';
     var auj = isoLocal(new Date());
     if (j.le !== auj) { return; }
-    var evs = mesEvenements(j.jour.evenements).filter(function (e) { return e.famille !== 'Fériés' || e.debut.slice(0, 10) === auj; });
-    var blocs = (j.jour.blocs || []).slice().sort(function (a, b) { return (ORDRE_MOMENT[a.moment] || 9) - (ORDRE_MOMENT[b.moment] || 9); });
-    var aFaire = (j.taches || []).filter(function (t) { return t.statut !== 'En attente' && t.echeance && t.echeance.slice(0, 10) <= auj; });
-    var retard = aFaire.filter(function (t) { return t.echeance.slice(0, 10) < auj; }).length;
-    var rdvs = evs.filter(function (e) { return !e.journee; }).length;
-    var charge = rdvs * 2 + aFaire.length * 0.5 + blocs.length;
-    var enc = el('div', 'encart' + (charge > 10 ? ' alerte' : ''));
+    var evs = mesEvenements(j.jour.evenements), absolus = prioritesDuJour(j.jour, auj, auj);
+    var blocs = (j.jour.blocs || []).filter(function (b) { return b.jour && b.jour.slice(0, 10) === auj && !/^ANNULÉ/.test(b.titre || ''); });
+    var rdvs = evs.filter(function (e) { return !e.journee && evDuJour(e, auj); }).length;
+    var nTaches = absolus.filter(function (p) { return !p.fait; }).length + autresTaches(auj, absolus).length, nRetard = tachesEnRetard(auj, absolus).length;
+    var charge = rdvs * 2 + (nTaches + nRetard) * 0.5 + blocs.length;
+    var enc = el('div', 'encart ma-journee' + (charge > 10 ? ' alerte' : ''));
     enc.appendChild(el('h3', '', '📌 Ma journée'));
     if (charge > 10) { enc.appendChild(el('div', '', '⚠️ Journée chargée : garde 3 priorités et reporte le reste avec ⏭.')); }
-    enc.appendChild(el('div', 'petit', rdvs + ' rendez-vous · ' + blocs.length + ' blocs · ' + aFaire.length + ' tâches (dont ' + retard + ' en retard)'));
-    // Temps forts : le 1er rendez-vous + les 2 tâches les plus importantes
-    var forts = [];
-    evs.filter(function (e) { return !e.journee; }).slice(0, 1).forEach(function (e) { forts.push('📅 ' + heure(e.debut) + ' · ' + e.titre); });
-    aFaire.map(function (t) { return { t: t, s: score(t, auj) }; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 3 - forts.length)
-      .forEach(function (x) { forts.push(x.t); });
-    if (forts.length) { enc.appendChild(el('div', 'groupe', '⭐ Temps forts')); forts.forEach(function (f) {
-      var l = el('div', '', f.titre ? '✅ ' + f.titre : f); if (f.titre) { rendreOuvrable(l, function () { ouvrirTache(f); }); } enc.appendChild(l);
-    }); }
-    if (blocs.length) {
-      enc.appendChild(el('div', 'groupe', '🧱 Mes blocs'));
-      blocs.forEach(function (b) { enc.appendChild(ligneEv(ICONE_MOMENT[b.moment] || '', etatBloc(b) + b.titre, b.domaine || '', 'bloc')); });
-    }
-    if (evs.length) {
-      enc.appendChild(el('div', 'groupe', '📅 Agenda'));
-      evs.forEach(function (e) { enc.appendChild(ligneEv(e.journee ? 'journée' : heure(e.debut), (ICONE_FAMILLE[e.famille] || '📅') + ' ' + e.titre, e.agenda)); });
-    }
+    function n(x, mot) { return x + ' ' + mot + (x > 1 && mot !== 'rendez-vous' ? 's' : ''); }
+    enc.appendChild(el('div', 'petit', n(rdvs, 'rendez-vous') + ' · ' + n(blocs.length, 'bloc') + ' · ' + n(nTaches, 'tâche') + (nRetard ? ' · ' + nRetard + ' en retard' : '')));
+    remplirJour(enc, j.jour, auj, auj, evs);
     if ((j.rituels || []).length) {
       enc.appendChild(el('div', 'groupe', '🔁 Rituels du jour'));
       j.rituels.forEach(function (r) {
@@ -2316,9 +2370,11 @@
         l.appendChild(cb); l.appendChild(q); enc.appendChild(l);
       });
     }
-    var voir = el('button', 'bouton-ligne', 'Voir mes tâches'); voir.type = 'button';
-    voir.addEventListener('click', function () { history.back(); setTimeout(function () { ouvrir('taches'); }, 50); });
-    enc.appendChild(voir);
+    [['🗓️ Voir ma semaine', 'semaine'], ['✅ Voir mes tâches', 'taches']].forEach(function (x) {
+      var voir = el('button', 'bouton-ligne', x[0]); voir.type = 'button'; voir.style.marginRight = '8px';
+      voir.addEventListener('click', function () { history.back(); setTimeout(function () { ouvrir(x[1]); }, 50); });
+      enc.appendChild(voir);
+    });
     z.appendChild(enc);
   }
 
