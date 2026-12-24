@@ -100,16 +100,6 @@
   .fermer { width: 100%; margin-top: 14px; padding: 12px; border-radius: 12px; border: 2px solid var(--carte); background: transparent; color: var(--texte); font-size: 16px; }
   #version { margin-top: 12px; font-size: 11px; color: var(--doux); text-align: center; opacity: .7; }
 
-  /* Bandeau de la version démo */
-  #bandeDemo { display: none; position: fixed; top: 0; left: 0; right: 0; height: 40px; z-index: 7; align-items: center; gap: 6px; padding: 0 8px 0 12px; background: #5B3FA0; color: #fff; font-size: 12.5px; font-weight: 700; }
-  #bandeDemo span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #bandeDemo button { flex: none; height: 32px; border: 1px solid rgba(255,255,255,.6); border-radius: 8px; background: transparent; color: #fff; font-size: 12.5px; padding: 0 9px; }
-  .demo #bandeDemo { display: flex; }
-  .demo body { padding-top: 50px; }
-  .demo #vue { top: 40px; }
-  .demo #systeme { width: min(92vw, 400px, calc(100dvh - 290px)); }
-  .demo #joindre, .demo #vueJoindre { display: none; }
-
   /* Pages Bilan, Matin et Tri, affichées dans l'appli */
   #vue { display: none; position: fixed; inset: 0; background: var(--fond); flex-direction: column; z-index: 5; }
   #vue.ouverte { display: flex; }
@@ -341,7 +331,7 @@
 <body>
   <div id="bandeau">
     <img src="logo-tsc.png" alt="Terrain Sud Conseil">
-    <h1>Orbit<small id="versionHaut">v5.2 · 24/12</small></h1>
+    <h1>Orbit<small id="versionHaut">v5.2.1 · 24/12</small></h1>
     <div class="droite"><span class="date" id="date"></span><button id="profil" type="button" aria-label="Profil et réglages"><img src="profil-jg.png" alt="Profil"></button></div>
   </div>
   <div id="milieu">
@@ -367,7 +357,7 @@
     <h2>Autres satellites</h2>
     <div class="grille" id="grillePlus"></div>
     <button class="fermer" type="button" data-fermer>Fermer</button>
-    <div id="version">Orbit v5.2 · 24/12/2026</div>
+    <div id="version">Orbit v5.2.1 · 24/12/2026</div>
   </div></div>
   <div class="voile" id="voileProfil"><div class="feuille">
     <div class="profil-tete"><img src="profil-jg.png" alt=""><div><h2 style="margin:0">Jérémy</h2><div class="petit">Identification et profil : bientôt</div></div></div>
@@ -376,7 +366,6 @@
     <button class="reglage" type="button" id="regSaison"></button>
     <button class="reglage" type="button" id="regSoir"></button>
     <h2 style="margin-top:18px">⚙️ Réglages</h2>
-    <button class="reglage" type="button" id="regDemo">🧪 Ouvrir la démo (semaine bien remplie, inventée)</button>
     <button class="reglage" type="button" id="regCode">🔑 Retaper le code de l'appli</button>
     <button class="reglage" type="button" id="regCache">🔄 Tout recharger (vider la mémoire de l'appli)</button>
     <button id="installer" type="button">📲 Mettre sur l'écran d'accueil</button>
@@ -400,8 +389,6 @@
   <input type="file" id="choixFichier" multiple hidden>
   <div id="toast"><span id="toastTexte"></span><button id="toastAnnuler" type="button">Annuler</button></div>
 
-  <div id="bandeDemo"><span>🧪 Version démo</span><button type="button" id="demoZero">↺ Remettre à zéro</button><button type="button" id="demoQuitter">Quitter</button></div>
-
   <div id="vue">
     <div id="vueHaut"><button id="retour" type="button">← Retour</button><div id="vueTitre"></div></div>
     <div id="vueAction"><button id="faireBilan" type="button">🌙 Faire mon bilan</button><div id="vueEtat"></div>
@@ -417,14 +404,6 @@
 
 <script>
 (function () {
-  // ---------- Version démo (adresse terminée par ?demo) : semaine inventée, rien n'est lu ni écrit dans le vrai Notion ----------
-  var DEMO = /[?&]demo\b/.test(location.search);
-  var localStorage = DEMO ? window.sessionStorage : window.localStorage; // la démo a sa mémoire à part, effacée à la fermeture
-  if (DEMO) {
-    document.documentElement.classList.add('demo');
-    ['nev:theme', 'nev:themeSoir'].forEach(function (k) { var v = window.localStorage.getItem(k); if (v && !localStorage.getItem(k)) { localStorage.setItem(k, v); } });
-    localStorage.setItem('nev:code', 'demo');
-  }
   // ---------- Thèmes de couleurs (gardés sur l'appareil) ----------
   var THEMES = [['foret', 'Forêt', '#1B4332', '#C9A84C'], ['printemps', 'Printemps', '#E6F2D8', '#3E8E5A'], ['ete', 'Été', '#F2B632', '#7A2E0E'], ['automne', 'Automne', '#7A2E0E', '#E08A2E'],
     ['hiver', 'Hiver', '#1F3A5F', '#BBD4EE'], ['nuit', 'Nuit', '#111827', '#A78BFA'], ['terrain', 'Terrain', '#D2691E', '#1A1A1A'], ['ivoire', 'Ivoire', '#F7F4EC', '#1B4332']];
@@ -611,7 +590,6 @@
 
   // ---------- Envoi ----------
   function poster(note) {
-    if (DEMO) { note = 'Orbit, démo : ' + note; } // retour sur l'appli, jamais une vraie tâche
     var corps = new URLSearchParams();
     corps.append(CHAMP, note);
     return fetch(FORMULAIRE, { method: 'POST', mode: 'no-cors', body: corps });
@@ -634,7 +612,7 @@
     choisirMode(null);
     var liste = lireAttente(); liste.push(note); ecrireAttente(liste);
     texte.value = ''; localStorage.removeItem(CLE_BROUILLON); viderPieces('accueil');
-    etat.textContent = DEMO ? 'Retour envoyé ✓ Il est gardé pour la discussion Orbit.' : etiquette === 'Bilan, ' ? 'Réponse envoyée ✓ Elle sera appliquée demain matin.' : 'Note envoyée ✓ Elle sera rangée demain matin.';
+    etat.textContent = etiquette === 'Bilan, ' ? 'Réponse envoyée ✓ Elle sera appliquée demain matin.' : 'Note envoyée ✓ Elle sera rangée demain matin.';
     viderAttente();
   });
 
@@ -680,15 +658,7 @@
   var PAGE_BILAN = 'https://www.notion.so/437c6111d9218153a67fe52ed5de19c4';
   var SCRIPT_BILAN = 'https://script.google.com/macros/s/AKfycbzDKciRZjQzBfLizUkjwDC7ONItTjtARbFVvybBoc0LMa_KwmJ_N0V-XY1vb1Z9_3djcQ/exec';
   var CLE_CODE = 'nev:code';
-  var chargeDemo = null;
-  function scriptDemo(corps) {
-    chargeDemo = chargeDemo || new Promise(function (ok, non) {
-      var s = document.createElement('script'); s.src = 'demo.js?v=5.2'; s.onload = ok; s.onerror = function () { chargeDemo = null; non(new Error('pas de réseau')); }; document.head.appendChild(s);
-    });
-    return chargeDemo.then(function () { return window.demoOrbit(corps, localStorage); });
-  }
   function appelScript(corps) {
-    if (DEMO) { return scriptDemo(corps); }
     var code = localStorage.getItem(CLE_CODE);
     if (!code) {
       code = (window.prompt('Code de l\'appli (une seule fois) :') || '').trim();
@@ -989,7 +959,7 @@
     if (note.toLowerCase().indexOf(pre.slice(0, -2).toLowerCase()) !== 0) { note = pre + note; }
     var liste = lireAttente(); liste.push(note); ecrireAttente(liste);
     dictees[cleDictee()] = ''; delete pieces[cleDictee()]; majVueDictee();
-    direVue(DEMO ? '✅ Retour envoyé pour la discussion Orbit' : type === 'orbit' ? '✅ Envoyée, gardée pour la discussion Orbit' : type === 'bilan' ? '✅ Réponse envoyée, elle sera appliquée au prochain tri.' : '✅ Envoyée, prise en compte au prochain tri');
+    direVue(type === 'orbit' ? '✅ Envoyée, gardée pour la discussion Orbit' : type === 'bilan' ? '✅ Réponse envoyée, elle sera appliquée au prochain tri.' : '✅ Envoyée, prise en compte au prochain tri');
     viderAttente();
   });
   var minuteurVue = null;
@@ -1045,10 +1015,6 @@
     document.getElementById('versionProfil').textContent = document.getElementById('version').textContent;
     voileProfil.classList.add('ouvert');
   });
-  document.getElementById('regDemo').style.display = DEMO ? 'none' : '';
-  document.getElementById('regDemo').addEventListener('click', function () { location.href = './?demo'; });
-  document.getElementById('demoQuitter').addEventListener('click', function () { location.href = './'; });
-  document.getElementById('demoZero').addEventListener('click', function () { localStorage.clear(); location.reload(); });
   // Boutons sensibles : il faut appuyer deux fois (un double appui trop rapide ne compte pas)
   function proteger(id, question, agir) {
     var b = document.getElementById(id), normal = b.textContent, depuis = 0, minuteur = null;
@@ -1634,7 +1600,7 @@
     });
   }
   // ---------- 🛠️ Orbit : les nouveautés, et le bouton pour parler à Claude de l'appli ----------
-  var NOUVEAUTES = [['v5.2 · 24/12', ['☀️ Matin et 🗓️ Semaine montrent la même journée : mêmes priorités, mêmes blocs, mêmes tâches', '🧪 Version démo avec une semaine bien remplie (ta photo en haut à droite)']],
+  var NOUVEAUTES = [['v5.2 · 24/12', ['☀️ Matin et 🗓️ Semaine montrent la même journée : mêmes priorités, mêmes blocs, mêmes tâches']],
     ['v5.1 · 24/12', ['📎 Joindre une photo, une capture ou un document à une note', 'Tâches par domaine : le pro d\'abord, et chaque domaine s\'ouvre ou se replie d\'un appui', 'Retaper le code et Tout recharger demandent une confirmation', 'La barre tout en bas du téléphone n\'est plus verte (dès que le téléphone a mis Orbit à jour)']],
     ['v5.0 · 24/12', ['Tâches : nouveau classement et 5 vues', 'Appuie sur une tâche, un projet, une idée ou un bloc : sa fiche s\'ouvre ici', 'Reporter : 7 jours, 5 semaines ou n\'importe quel jour', 'Messages préparés par Claude, à relire et envoyer', 'Projets : barres en couleurs et plan du projet', '🧭 Maintenant : 3 propositions, avec la raison', '8 thèmes de couleurs (ta photo en haut à droite)']],
     ['v4.0 à v4.2 · 22/12', ['La semaine en tableau, adaptée au téléphone et à l\'ordinateur']]];
