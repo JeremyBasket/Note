@@ -313,7 +313,7 @@
 <body>
   <div id="bandeau">
     <img src="logo-tsc.png" alt="Terrain Sud Conseil">
-    <h1>Orbit<small id="versionHaut">v5.0 · 24/12</small></h1>
+    <h1>Orbit<small id="versionHaut">v5.0.1 · 24/12</small></h1>
     <div class="droite"><span class="date" id="date"></span><button id="profil" type="button" aria-label="Profil et réglages"><img src="profil-jg.png" alt="Profil"></button></div>
   </div>
   <div id="milieu">
@@ -337,7 +337,7 @@
     <h2>Autres satellites</h2>
     <div class="grille" id="grillePlus"></div>
     <button class="fermer" type="button" data-fermer>Fermer</button>
-    <div id="version">Orbit v5.0 · 24/12/2026</div>
+    <div id="version">Orbit v5.0.1 · 24/12/2026</div>
   </div></div>
   <div class="voile" id="voileProfil"><div class="feuille">
     <div class="profil-tete"><img src="profil-jg.png" alt=""><div><h2 style="margin:0">Jérémy</h2><div class="petit">Identification et profil : bientôt</div></div></div>
@@ -861,7 +861,7 @@
     if (note.toLowerCase().indexOf(pre.slice(0, -2).toLowerCase()) !== 0) { note = pre + note; }
     var liste = lireAttente(); liste.push(note); ecrireAttente(liste);
     dictees[cleDictee()] = ''; majVueDictee();
-    direVue(type === 'orbit' ? '✅ Envoyée, Claude la lit demain matin' : type === 'bilan' ? '✅ Réponse envoyée, elle sera appliquée au prochain tri.' : '✅ Envoyée, prise en compte au prochain tri');
+    direVue(type === 'orbit' ? '✅ Envoyée, gardée pour la discussion Orbit' : type === 'bilan' ? '✅ Réponse envoyée, elle sera appliquée au prochain tri.' : '✅ Envoyée, prise en compte au prochain tri');
     viderAttente();
   });
   var minuteurVue = null;
@@ -1477,7 +1477,7 @@
   var NOUVEAUTES = [['v5.0 · 24/12', ['Tâches : nouveau classement et 5 vues', 'Appuie sur une tâche, un projet, une idée ou un bloc : sa fiche s\'ouvre ici', 'Reporter : 7 jours, 5 semaines ou n\'importe quel jour', 'Messages préparés par Claude, à relire et envoyer', 'Projets : barres en couleurs et plan du projet', '🧭 Maintenant : 3 propositions, avec la raison', '8 thèmes de couleurs (ta photo en haut à droite)']],
     ['v4.0 à v4.2 · 22/12', ['La semaine en tableau, adaptée au téléphone et à l\'ordinateur']]];
   function dessinerOrbit() {
-    vueCorps.appendChild(el('p', '', 'Une idée, un truc qui ne va pas ? Dicte-le avec le bouton du bas : ta note va dans la discussion Claude d\'Orbit, lue chaque matin.'));
+    vueCorps.appendChild(el('p', '', 'Une idée, un truc qui ne va pas ? Dicte-le avec le bouton du bas : ta note est rangée à part, sous le nom « Orbit », pour la discussion Claude d\'Orbit.'));
     NOUVEAUTES.forEach(function (n) {
       vueCorps.appendChild(el('div', 'groupe', n[0])); var l = el('ul'); n[1].forEach(function (x) { l.appendChild(el('li', '', x)); }); vueCorps.appendChild(l);
     });
