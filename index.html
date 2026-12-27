@@ -331,7 +331,7 @@
 <body>
   <div id="bandeau">
     <img src="logo-tsc.png" alt="Terrain Sud Conseil">
-    <h1>Orbit<small id="versionHaut">v5.4 · 28/12</small></h1>
+    <h1>Orbit<small id="versionHaut">v5.5 · 28/12</small></h1>
     <div class="droite"><span class="date" id="date"></span><button id="profil" type="button" aria-label="Profil et réglages"><img src="profil-jg.png" alt="Profil"></button></div>
   </div>
   <div id="milieu">
@@ -357,7 +357,7 @@
     <h2>Autres satellites</h2>
     <div class="grille" id="grillePlus"></div>
     <button class="fermer" type="button" data-fermer>Fermer</button>
-    <div id="version">Orbit v5.4 · 28/12/2026</div>
+    <div id="version">Orbit v5.5 · 28/12/2026</div>
   </div></div>
   <div class="voile" id="voileProfil"><div class="feuille">
     <div class="profil-tete"><img src="profil-jg.png" alt=""><div><h2 style="margin:0">Jérémy</h2><div class="petit">Identification et profil : bientôt</div></div></div>
@@ -791,7 +791,7 @@
       if (!l) { fermer(); return; }
       if ((m = l.match(/^#{1,3}\s+(.*)$/))) { fermer(); html += '<h2>' + enLigne(m[1]) + '</h2>'; }
       else if ((m = l.match(/^[-•]\s+(.*)$/))) { if (liste !== 'ul') { fermer(); html += '<ul>'; liste = 'ul'; } html += '<li>' + enLigne(m[1]) + '</li>'; }
-      else if ((m = l.match(/^\d+[.)]\s+(.*)$/))) { if (liste !== 'ol') { fermer(); html += '<ol>'; liste = 'ol'; } html += '<li>' + enLigne(m[1]) + '</li>'; }
+      else if ((m = l.match(/^\d+[.)]\s+(.*)$/))) { if (liste !== 'ol') { fermer(); html += '<ol start="' + parseInt(l, 10) + '">'; liste = 'ol'; } html += '<li>' + enLigne(m[1]) + '</li>'; }
       else { fermer(); html += '<p>' + enLigne(l) + '</p>'; }
     });
     fermer();
@@ -835,10 +835,38 @@
     var sous = echapper(info.titre || '') + (info.message ? ' · ' + echapper(info.message) : '');
     if (type === 'bilan' && !estDuJour(info.titre)) {
       vueCorps.innerHTML = '<div id="vueSous">Pas encore de bilan aujourd\'hui.</div><details><summary>Bilan précédent : ' + sous + '</summary>' + corps + '</details>' + lien;
-      return;
+      placerAnciensBilans(); return;
     }
     vueCorps.innerHTML = '<div id="vueSous">' + sous + '</div>' + corps + lien;
     if (type === 'matin') { placerJournee(); }
+    if (type === 'bilan') { placerAnciensBilans(); }
+  }
+  // ---------- Anciens bilans : gardés sur l'appareil, donc lisibles sans réseau ----------
+  function placerAnciensBilans() {
+    var b = el('button', 'bouton-ligne', '📚 Mes anciens bilans'); b.type = 'button';
+    b.addEventListener('click', ouvrirAnciensBilans); vueCorps.insertBefore(b, vueCorps.lastElementChild);
+  }
+  function ouvrirAnciensBilans() {
+    ouvrirFiche('📚 Mes anciens bilans', function (z) {
+      var etatListe = el('p', 'petit', 'Mise à jour…'), zone = el('div'); z.appendChild(etatListe); z.appendChild(zone);
+      function lister(d) {
+        zone.innerHTML = '';
+        d.bilans.forEach(function (b) {
+          var a = el('div', 'item'), q = el('div', 'quoi'); q.appendChild(el('div', 'titre', b.titre)); a.appendChild(q); zone.appendChild(a);
+          rendreOuvrable(a, function () {
+            ouvrirFiche('🌙 ' + b.titre, function (y) { var t = el('div', 'page-notion'); t.innerHTML = miseEnPage(b.texte); y.appendChild(t); });
+          });
+        });
+        if (!d.bilans.length) { zone.appendChild(el('p', '', 'Aucun bilan gardé pour l\'instant.')); }
+      }
+      var garde = lireListe('anciensBilans'); if (garde) { lister(garde); }
+      appel('anciens_bilans', null, 10).then(function (d) {
+        localStorage.setItem('nev:liste:anciensBilans', JSON.stringify(d)); etatListe.textContent = 'Les 14 derniers, du plus récent au plus ancien.'; lister(d);
+      }).catch(function (err) {
+        var m = err && err.message;
+        etatListe.textContent = m === 'script' ? 'Cette liste marchera dès que le nouveau script (v10) sera collé.' : garde ? 'Pas de réseau : dernière liste connue.' : 'Pas de réseau : réessaie plus tard.';
+      });
+    });
   }
   function estDuJour(titre) {
     var d = new Date();
@@ -916,9 +944,14 @@
     if (!vueActuelle || !LANCER[vueActuelle]) { return; }
     var l = LANCER[vueActuelle];
     boutonLancer.textContent = l.libelle;
-    var ec = lireEnCours(vueActuelle);
-    boutonLancer.disabled = !!ec;
-    if (ec) { vueEtat.textContent = l.enCours; } else if (vueEtat.dataset.type !== vueActuelle) { vueEtat.textContent = ''; }
+    var ec = lireEnCours(vueActuelle), attend = vueActuelle === 'bilan' && lireBilanEnAttente();
+    boutonLancer.disabled = !!(ec || attend);
+    if (attend) {
+      vueEtat.textContent = '⏳ Pas de réseau : ton bilan du ' + attend.jour + ' partira tout seul dès qu\'il revient. ';
+      var non = el('button', 'bouton-ligne', 'Annuler'); non.type = 'button';
+      non.addEventListener('click', function () { prendreBilan().then(function () { oublierBilan(); vueEtat.textContent = ''; majBoutonLancer(); }); });
+      vueEtat.appendChild(non);
+    } else if (ec) { vueEtat.textContent = l.enCours; } else if (vueEtat.dataset.type !== vueActuelle) { vueEtat.textContent = ''; }
     vueEtat.dataset.type = vueActuelle;
   }
   function suivre(type) {
@@ -954,9 +987,62 @@
       })
       .catch(function (err) {
         boutonLancer.disabled = false;
+        if (type === 'bilan' && err instanceof TypeError && window.caches) { garderBilan(); return; } // TypeError : la demande n'est pas partie
         vueEtat.textContent = err && err.message === 'code faux' ? 'Code faux : réappuie et retape le code.' : 'Pas de réseau : réessaie plus tard.';
       });
   });
+  // ---------- Bilan demandé sans réseau ----------
+  // La demande attend dans la boîte « orbit-bilan » du téléphone. Elle part au retour du réseau, une seule fois :
+  // soit par cette page si elle est ouverte, soit par sw.js si Orbit est fermé. Celui qui retire la demande de la boîte est celui qui l'envoie.
+  var CLE_BILAN = 'nev:bilanEnAttente';
+  function lireBilanEnAttente() { try { return JSON.parse(localStorage.getItem(CLE_BILAN) || 'null'); } catch (e) { return null; } }
+  function oublierBilan() { localStorage.removeItem(CLE_BILAN); }
+  function jjmm(d) { return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2); }
+  function garderBilan() {
+    var d = new Date(), soir = new Date(d); if (d.getHours() < 4) { soir.setDate(soir.getDate() - 1); } // avant 4 h, c'est encore la veille
+    var attend = { jour: jjmm(soir), titre: (lireCache().bilan || {}).titre || '' };
+    var corps = { action: 'lancer', code: localStorage.getItem(CLE_CODE), texte: 'Bilan demandé le ' + jjmm(d) + ' à ' + heure(isoLocal(d) + 'T' + d.toTimeString().slice(0, 5)) +
+      ', parti plus tard faute de réseau. Fais le bilan du ' + attend.jour + ', même si la date a changé.' };
+    caches.open('orbit-bilan').then(function (boite) {
+      return Promise.all([boite.put('demande', new Response(JSON.stringify({ url: SCRIPT_BILAN, corps: corps }))), boite.delete('resultat')]);
+    }).then(function () {
+      localStorage.setItem(CLE_BILAN, JSON.stringify(attend)); majBoutonLancer();
+      if (navigator.serviceWorker) { navigator.serviceWorker.ready.then(function (sw) { return sw.sync && sw.sync.register('bilan'); }).catch(function () {}); }
+    }).catch(function () { vueEtat.textContent = 'Pas de réseau : réessaie plus tard.'; });
+  }
+  function prendreBilan() {
+    return caches.open('orbit-bilan').then(function (boite) {
+      return boite.match('demande').then(function (r) {
+        if (!r) { return null; }
+        return r.json().then(function (x) { return boite.delete('demande').then(function (moi) { return moi ? x : null; }); });
+      });
+    });
+  }
+  function bilanParti(reponse) {
+    var attend = lireBilanEnAttente(); if (!attend) { return; }
+    oublierBilan();
+    if (reponse === 'ok') {
+      localStorage.setItem('nev:enCours:bilan', JSON.stringify({ depuis: Date.now(), titre: attend.titre })); suivre('bilan');
+      montrerToast('🌙 Réseau revenu : ton bilan du ' + attend.jour + ' est parti');
+    } else { majBoutonLancer(); montrerToast('❌ Le bilan n\'a pas pu partir (' + reponse + '). Relance-le depuis la page Bilan.'); }
+  }
+  function envoyerBilanEnAttente() {
+    if (!lireBilanEnAttente() || !window.caches) { return; }
+    caches.open('orbit-bilan').then(function (boite) {
+      return boite.match('resultat').then(function (r) {
+        if (r) { return r.text().then(function (t) { return boite.delete('resultat').then(function () { bilanParti(t); }); }); }
+        if (!navigator.onLine) { return; }
+        return prendreBilan().then(function (x) {
+          if (!x) { return; }
+          return fetch(x.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(x.corps) })
+            .then(function (rep) { return rep.text(); }).then(bilanParti, function () { return boite.put('demande', new Response(JSON.stringify(x))); });
+        });
+      });
+    }).catch(function () {});
+  }
+  window.addEventListener('online', envoyerBilanEnAttente);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { envoyerBilanEnAttente(); } });
+  setTimeout(envoyerBilanEnAttente, 0); // à l'ouverture
   ['bilan', 'tri'].forEach(function (t) { if (lireEnCours(t)) { suivre(t); } });
   function fermerVue() { if (ecouteVue) { arreterVue(); } vue.classList.remove('ouverte'); vueActuelle = null; sujetRdv = null; cacherToast(); }
   document.getElementById('retour').addEventListener('click', function () { history.back(); });
@@ -1324,11 +1410,39 @@
       var rang = function (k) { var i = DOMAINES.indexOf(k); return k === 'Sans domaine' ? 99 : i < 0 ? 98 : i; };
       Object.keys(doms).sort(function (a, b) { return rang(a) - rang(b) || a.localeCompare(b); }).forEach(function (k) { rien = false; domainePliable(k, doms[k].sort(parDate), auj); });
     } else {
+      dessinerRegulieres(liste.filter(function (t) { return t.regulier && !t.codeRouge; }).sort(parDate), auj, function () { rien = false; });
       GROUPES_ORDRE.forEach(function (g) {
-        groupe(g[1], liste.filter(function (t) { return groupeOrdre(t, auj) === g[0]; }).sort(g[2]), g[0] === 'rouge' ? 'rouge' : g[0] === 'retard' ? 'retard' : '');
+        groupe(g[1], liste.filter(function (t) { return (!t.regulier || t.codeRouge) && groupeOrdre(t, auj) === g[0]; }).sort(g[2]), g[0] === 'rouge' ? 'rouge' : g[0] === 'retard' ? 'retard' : '');
       });
     }
     if (rien) { vueCorps.appendChild(el('p', '', 'Rien à faire ici. 🎉')); }
+  }
+  // 🔁 Tâches régulières : à part et tout en haut. Celles des 7 jours sont visibles, les autres repliées avec leur prochaine date.
+  function dessinerRegulieres(l, auj, trouve) {
+    if (!l.length) { return; }
+    trouve();
+    var bientot = l.filter(function (t) { return jourDe(t) <= plusJours(auj, 7); }), apres = l.filter(function (t) { return bientot.indexOf(t) < 0; });
+    vueCorps.appendChild(el('div', 'groupe', '🔁 Tâches régulières (' + l.length + ')'));
+    bientot.forEach(function (t) { vueCorps.appendChild(ligneTache(t)); });
+    if (!bientot.length) { vueCorps.appendChild(el('div', 'petit', 'Rien à faire dans les 7 jours.')); }
+    if (apres.length) {
+      var d = el('details'); d.open = regulieresOuvertes; d.addEventListener('toggle', function () { regulieresOuvertes = d.open; });
+      d.appendChild(el('summary', '', 'Prochaines fois (' + apres.length + ')')); apres.forEach(function (t) { d.appendChild(ligneTache(t)); }); vueCorps.appendChild(d);
+    }
+  }
+  var regulieresOuvertes = false, WEEKEND_CCBB = 'Chaque week-end de match du CCBB';
+  // Fiche d'une tâche liée aux week-ends du CCBB : les matchs, et ceux dont l'horaire reste à confirmer dans l'agenda
+  function matchsDuWeekend(z, t) {
+    var jour = jourDe(t); if (!jour) { return; }
+    var sam = plusJours(jour, 6 - (new Date(jour + 'T12:00:00').getDay() || 7)), zone = el('div', 'petit', 'Lecture de l\'agenda…');
+    sousTitre(z, 'Matchs du CCBB, ' + dateCourte(sam) + ' et dimanche'); z.appendChild(zone);
+    appel('semaine', { debut: sam, jours: 2 }).then(function (r) {
+      var m = (r.evenements || []).filter(function (e) { return !e.journee && e.famille === 'Basket' && !/ffbb/i.test(e.agenda) && /\bvs\b|championnat|coupe|match/i.test(e.titre); });
+      zone.textContent = m.length ? '' : 'Aucun match dans l\'agenda du CCBB ce week-end.';
+      m.forEach(function (e) {
+        zone.appendChild(ligneEv((e.debut.slice(0, 10) === sam ? 'sam. ' : 'dim. ') + heure(e.debut), e.titre, /indicatif/i.test(e.description) ? '⏳ horaire à confirmer' : ''));
+      });
+    }).catch(function () { zone.textContent = 'Agenda indisponible pour l\'instant.'; });
   }
   // Vue « Par domaine » : repliée au départ, un appui ouvre ou ferme (les retards restent visibles sur le titre)
   var domainesOuverts = {};
@@ -1407,6 +1521,7 @@
     if (t.statut === 'En attente') { meta.push('⏸ attend' + (t.attente ? ' : ' + t.attente : '')); }
     if (t.message) { meta.push('✉️ message prêt'); }
     if (t.echeance) { meta.push(dateCourte(t.echeance)); }
+    if (t.regulier) { meta.push('🔁 ' + t.regulier.charAt(0).toLowerCase() + t.regulier.slice(1)); }
     if (t.domaine) { meta.push(t.domaine); }
     if (meta.length) { quoi.appendChild(el('div', 'meta', meta.join(' · '))); }
     var report = el('button', 'report', '⏭'); report.type = 'button'; report.setAttribute('aria-label', 'Reporter');
@@ -1422,7 +1537,17 @@
   }
   function terminerTache(t) {
     var avant = t.statut || 'À faire';
-    return modifierNotion({ action: 'cocher', id: t.id }).then(function () {
+    return modifierNotion({ action: 'cocher', id: t.id }).then(function (res) {
+      if (res && res.prochaine) { // tâche régulière : elle repart pour la prochaine fois
+        var ancien = { statut: avant, echeance: t.echeance ? t.echeance.slice(0, 10) : null };
+        majTache(t, { statut: 'À faire', echeance: res.prochaine, faitLe: res.faitLe });
+        montrerToast('✅ Fait ! Prochaine fois : ' + dateCourte(res.prochaine), function () {
+          modifierNotion({ action: 'tache_modifier', id: t.id, champs: ancien }).then(function () {
+            majTache(t, ancien); majTache(t, { faitLe: null }); redessiner(); montrerToast('↩️ Remise comme avant');
+          }).catch(dire);
+        });
+        return;
+      }
       retirerTache(t.id); t.statut = 'Fait';
       montrerToast('✅ Cochée dans Notion', function () {
         var complet = lireCache().v >= 8;
@@ -1562,6 +1687,12 @@
     quand.appendChild(zoneDates(t.echeance, function (iso) { reporterTache(t, iso); rafraichirFiche(); }));
     if (t.echeance && pret) { var sans = el('button', 'bouton-ligne', 'Enlever la date'); sans.type = 'button'; sans.addEventListener('click', function () { changer({ echeance: null }); }); quand.appendChild(sans); }
     z.appendChild(quand);
+    if (!t.bloc && lireCache().v >= 10) {
+      sousTitre(z, 'Revient toute seule');
+      puces(z, [['', 'Non'], ['Chaque semaine', '🔁 Chaque semaine'], [WEEKEND_CCBB, '🏀 Chaque week-end de match du CCBB'], ['Chaque mois', '📆 Chaque mois']], function (v) { return (t.regulier || '') === v; }, function (v) { changer({ regulier: v || null }); });
+      if (t.regulier && t.faitLe) { z.appendChild(el('div', 'petit', 'Dernière fois : ' + dateCourte(t.faitLe))); }
+      if (t.regulier === WEEKEND_CCBB) { matchsDuWeekend(z, t); }
+    }
 
     if (pret) { dessinerMessage(z, t, champ, sauver); }
 
@@ -1687,7 +1818,8 @@
     });
   }
   // ---------- 🛠️ Orbit : les nouveautés, et le bouton pour parler à Claude de l'appli ----------
-  var NOUVEAUTES = [['v5.4 · 28/12', ['☀️ Matin, 🗓️ Semaine et 🧭 Maintenant lisent la même semaine : mêmes priorités, dans le même ordre', 'Une priorité ⭐ prévue un autre jour n\'est plus répétée ailleurs', 'Semaine, vue « Tout » : même ordre que le tableau']],
+  var NOUVEAUTES = [['v5.5 · 28/12', ['📚 Bilan : la liste de tes anciens bilans, lisible aussi sans réseau', '🔁 Tâches : une partie « Tâches régulières ». Tu coches, elle repart pour la prochaine fois', '🌙 Bilan demandé sans réseau : il attend et part tout seul', 'Orbit s\'ouvre même sans réseau']],
+    ['v5.4 · 28/12', ['☀️ Matin, 🗓️ Semaine et 🧭 Maintenant lisent la même semaine : mêmes priorités, dans le même ordre', 'Une priorité ⭐ prévue un autre jour n\'est plus répétée ailleurs', 'Semaine, vue « Tout » : même ordre que le tableau']],
     ['v5.2 · 24/12', ['☀️ Matin et 🗓️ Semaine montrent la même journée : mêmes priorités, mêmes blocs, mêmes tâches']],
     ['v5.1 · 24/12', ['📎 Joindre une photo, une capture ou un document à une note', 'Tâches par domaine : le pro d\'abord, et chaque domaine s\'ouvre ou se replie d\'un appui', 'Retaper le code et Tout recharger demandent une confirmation', 'La barre tout en bas du téléphone n\'est plus verte (dès que le téléphone a mis Orbit à jour)']],
     ['v5.0 · 24/12', ['Tâches : nouveau classement et 5 vues', 'Appuie sur une tâche, un projet, une idée ou un bloc : sa fiche s\'ouvre ici', 'Reporter : 7 jours, 5 semaines ou n\'importe quel jour', 'Messages préparés par Claude, à relire et envoyer', 'Projets : barres en couleurs et plan du projet', '🧭 Maintenant : 3 propositions, avec la raison', '8 thèmes de couleurs (ta photo en haut à droite)']],
@@ -1867,7 +1999,7 @@
     }).slice(0, 5).map(function (t) { return { id: t.id, titre: t.titre, fait: false }; });
   }
   function modifierNotion(corps) {
-    return appelScript(corps).then(function (r) { var res = JSON.parse(r); if (res.erreur) { throw new Error(res.erreur); } });
+    return appelScript(corps).then(function (r) { var res = JSON.parse(r); if (res.erreur) { throw new Error(res.erreur); } return res; });
   }
   function fiche(classe, h, titre, sous, bouton) {
     var f = el('div', 'fiche ' + classe), t = el('div', 't');
@@ -2280,6 +2412,7 @@
     var b = el('button', 'bouton-ligne', '🌙 Mon bilan du soir'); b.type = 'button';
     b.addEventListener('click', function () { history.back(); setTimeout(function () { ouvrir('bilan'); }, 50); });
     vueCorps.appendChild(b);
+    var anciens = el('button', 'bouton-ligne', '📚 Mes anciens bilans'); anciens.type = 'button'; anciens.addEventListener('click', ouvrirAnciensBilans); vueCorps.appendChild(anciens);
   }
 
   // ---------- 📰 Veilles ----------
