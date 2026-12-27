@@ -166,6 +166,18 @@
   #toast.visible { display: flex; gap: 14px; align-items: center; }
   #toast button { background: none; border: none; color: var(--fond); text-decoration: underline; font-weight: 800; font-size: 15px; padding: 0; }
   .item .quoi.ouvrable, .fiche .t.ouvrable, .ouvrable { cursor: pointer; }
+  /* Musique */
+  .recherche { margin-top: 12px; }
+  .chanson { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--carte); }
+  .chanson .quoi { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .chanson .titre { font-size: 17px; font-weight: 600; line-height: 1.3; }
+  .chanson .meta { font-size: 13px; color: var(--doux); margin-top: 2px; }
+  .jouer { flex: none; min-width: 48px; min-height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px; border: 2px solid var(--accent); color: var(--accent); font-size: 19px; text-decoration: none; }
+  .liens-chanson { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .liens-chanson a { min-height: 48px; display: flex; align-items: center; padding: 9px 12px; border-radius: 12px; background: var(--carte); color: var(--texte); font-size: 15px; font-weight: 600; line-height: 1.25; text-decoration: none; overflow-wrap: anywhere; }
+  .liens-chanson a.absent { background: transparent; border: 2px dashed var(--carte); color: var(--doux); font-weight: 400; }
+  .liens-chanson a.large { grid-column: 1 / -1; background: var(--accent); color: var(--fond); }
+  .etiquette { display: block; font-size: 13px; color: var(--doux); margin: 10px 0 4px; }
   /* Fiches (tâche, projet, idée, bloc) et choix de date */
   .feuille { max-height: 94dvh; overflow-y: auto; }
   #voileFiche .feuille { padding-top: 0; }
@@ -339,7 +351,7 @@
 <body>
   <div id="bandeau">
     <img src="logo-tsc.png" alt="Terrain Sud Conseil">
-    <h1>Orbit<small id="versionHaut">v5.8 · 28/12</small></h1>
+    <h1>Orbit<small id="versionHaut">v5.9 · 28/12</small></h1>
     <div class="droite"><span class="date" id="date"></span><button id="profil" type="button" aria-label="Profil et réglages"><img src="profil-jg.png" alt="Profil"></button></div>
   </div>
   <div id="milieu">
@@ -365,7 +377,7 @@
     <h2>Autres satellites</h2>
     <div class="grille" id="grillePlus"></div>
     <button class="fermer" type="button" data-fermer>Fermer</button>
-    <div id="version">Orbit v5.8 · 28/12/2026</div>
+    <div id="version">Orbit v5.9 · 28/12/2026</div>
   </div></div>
   <div class="voile" id="voileProfil"><div class="feuille">
     <div class="profil-tete"><img src="profil-jg.png" alt=""><div><h2 style="margin:0">Jérémy</h2><div class="petit">Identification et profil : bientôt</div></div></div>
@@ -783,6 +795,7 @@
     veilles: { titre: '📰 Mes veilles', bouton: '🎙️ Réagir à une veille', prefixe: 'Veilles, ', notion: 'https://www.notion.so/428c6111d92181dc9af2d041d4b018b8', liste: true },
     habitudes: { titre: '🔁 Mes habitudes', bouton: '🎙️ Parler de mes habitudes', prefixe: 'Habitudes, ', liste: true },
     equipe: { titre: '👥 Équipe (QG)', bouton: '🎙️ Parler de l\'équipe', prefixe: 'Équipe, ', notion: 'https://www.notion.so/43dc6111d9218113b104d6627ebd6504', liste: true },
+    musique: { titre: '🎵 Ma musique', bouton: '🎙️ Une note sur mon chant', prefixe: 'Musique, ', notion: 'https://www.notion.so/443c6111d9218131aae8e8666505d0de', liste: true },
     orbit: { titre: '🛠️ Améliorer Orbit', bouton: '🎙️ Dire ce qu\'il faut changer', prefixe: 'Orbit, ', liste: true }
   };
   function echapper(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
@@ -1158,6 +1171,7 @@
     { ic: '⋯', nom: 'Plus', plus: true }
   ];
   var PLUS = [
+    { ic: '🎵', nom: 'Musique', ouvre: 'musique' },
     { ic: '🧭', nom: 'Maintenant', ouvre: 'maintenant' },
     { ic: '💡', nom: 'Idées', ouvre: 'idees' },
     { ic: '🔔', nom: 'Relances', ouvre: 'relances' },
@@ -1332,7 +1346,7 @@
   }
   function dire(err) {
     var m = err && err.message;
-    montrerToast('❌ ' + (m === 'script' ? 'Il faut d\'abord coller le nouveau script (v9)' : m || 'pas de réseau'));
+    montrerToast('❌ ' + (m === 'script' ? 'Il faut d\'abord coller le nouveau script' : m || 'pas de réseau'));
   }
   function majPastille(d) {
     majPastilleRelances(d);
@@ -1692,7 +1706,7 @@
       modifierNotion({ action: 'tache_modifier', id: t.id, champs: c }).then(function () { montrerToast('💾 Enregistré dans Notion'); }).catch(function (err) { majTache(t, avant); dire(err); });
     }
     enregistrerFiche = pret ? sauver : null;
-    if (!pret) { z.appendChild(el('p', 'petit', 'Pour modifier cette fiche, il faut d\'abord coller le nouveau script (v9). Cocher et reporter marchent déjà.')); }
+    if (!pret) { z.appendChild(el('p', 'petit', 'Pour modifier cette fiche, il faut d\'abord coller le nouveau script. Cocher et reporter marchent déjà.')); }
     z.appendChild(champ('titre', Math.max(1, Math.ceil(String(t.titre || '').length / 34)), 'titre-fiche', 'Titre de la tâche'));
 
     sousTitre(z, 'Où j\'en suis');
@@ -1843,7 +1857,8 @@
     });
   }
   // ---------- 🛠️ Orbit : les nouveautés, et le bouton pour parler à Claude de l'appli ----------
-  var NOUVEAUTES = [['v5.8 · 28/12', ['🗓️ Le bouton Semaine s\'appelle maintenant Planning']],
+  var NOUVEAUTES = [['v5.9 · 28/12', ['🎵 Musique (dans ⋯ Plus) : tes chansons, avec ta version, le karaoké, les reprises, le texte et la partition', '🎤 Entre amis : ta liste de karaoké, prête à envoyer sur la télé depuis YouTube']],
+    ['v5.8 · 28/12', ['🗓️ Le bouton Semaine s\'appelle maintenant Planning']],
     ['v5.7 · 28/12', ['🧭 Maintenant : d\'abord les mêmes « à faire absolument » que Matin et Semaine, puis la suite de ta journée', '🪐 Boutons dans ton ordre : Matin, Semaine, Tâches, Trier, Projets, Bilan, Plus']],
     ['v5.6 · 28/12', ['⭐ Tâches : « À faire absolument aujourd\'hui » en haut, la même liste que dans Matin et Semaine', '⏭ Le bouton « reporter » est aussi dans Matin et Semaine']],
     ['v5.5 · 28/12', ['📚 Bilan : la liste de tes anciens bilans, lisible aussi sans réseau', '🔁 Tâches : une partie « Tâches régulières ». Tu coches, elle repart pour la prochaine fois', '🌙 Bilan demandé sans réseau : il attend et part tout seul', 'Orbit s\'ouvre même sans réseau', '🧭 Maintenant est rangé dans ⋯ Plus']],
@@ -1973,6 +1988,7 @@
     bilans: function () { return appel('bilans'); },
     habitudes: function () { return appel('habitudes'); },
     equipe: function () { return appel('equipe', null, 6); },
+    musique: function () { return appel('chansons', null, 11); },
     orbit: function () { return Promise.resolve({}); }
   };
 
@@ -2756,10 +2772,178 @@
     champ.focus();
   }
 
+  // ---------- 🎵 Musique : mes chansons (base Notion « Chansons », script v11) ----------
+  // Les paroles et les partitions ne sont jamais dans Orbit : seulement des liens vers les fichiers de Jérémy ou vers les sites.
+  var vueMusique = localStorage.getItem('nev:vueMusique') || 'Tout', rechercheMusique = '', frappeMusique = 0, detailsChanson = '';
+  var VUES_MUSIQUE = [['Tout', '🎵 Tout'], ['Français', '🇫🇷 Français'], ['Anglais', '🇬🇧 Anglais'], ['amis', '🎤 Entre amis'], ['Juste à écouter', '🎧 À écouter']];
+  var ETATS_CHANSON = [['Je travaille', '🎯 Je travaille'], ['Je la chante', '✅ Je la chante'], ['À apprendre', '📥 À apprendre'], ['Juste à écouter', '🎧 Juste à écouter']];
+  var LIENS_CHANSON = [['maVersion', 'Ma version'], ['original', 'Original'], ['paroles', 'Vidéo avec paroles'], ['karaoke', 'Karaoké'], ['reprise1', 'Reprise 1'], ['reprise2', 'Reprise 2'], ['reprise3', 'Reprise 3'],
+    ['texte', 'Texte à imprimer (Drive)'], ['partition', 'Partition à imprimer (Drive)'], ['enregistrements', 'Mon enregistrement (Drive)']];
+  function lienSur(u) { return /^https:\/\//i.test(String(u || '')) ? u : ''; }
+  function sansAccent(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  function chercherSur(c, quoi) { return 'https://www.youtube.com/results?search_query=' + encodeURIComponent([c.titre, c.artiste, quoi].filter(Boolean).join(' ')); }
+  function idVideo(u) { var m = /(?:[?&]v=|youtu\.be\/)([\w-]{11})/.exec(lienSur(u)); return m ? m[1] : ''; }
+  function versLe(texteLien, url, classe) { var a = el('a', classe || '', texteLien); a.href = url; a.target = '_blank'; a.rel = 'noopener'; return a; }
+  function chansonsVisibles(d) {
+    var q = sansAccent(rechercheMusique.trim());
+    return (d.chansons || []).filter(function (c) {
+      if (vueMusique === 'amis' ? !c.amis : vueMusique === 'Juste à écouter' ? c.etat !== vueMusique : vueMusique !== 'Tout' && (c.langue !== vueMusique || c.etat === 'Juste à écouter')) { return false; }
+      return !q || sansAccent(c.titre + ' ' + c.artiste).indexOf(q) >= 0;
+    }).sort(function (a, b) { return String(a.titre).localeCompare(String(b.titre), 'fr'); });
+  }
+  function dessinerMusique(d) {
+    var r = el('div', 'vues');
+    VUES_MUSIQUE.forEach(function (v) {
+      var b = el('button', v[0] === vueMusique ? 'actif' : '', v[1]); b.type = 'button';
+      b.addEventListener('click', function () { vueMusique = v[0]; localStorage.setItem('nev:vueMusique', vueMusique); dessinerListe('musique', donneesVue, ''); });
+      r.appendChild(b);
+    });
+    vueCorps.appendChild(r);
+    var champ = el('input', 'champ recherche'); champ.type = 'search'; champ.placeholder = '🔎 Chercher un titre ou un artiste'; champ.setAttribute('aria-label', 'Chercher une chanson'); champ.value = rechercheMusique;
+    vueCorps.appendChild(champ);
+    var zone = el('div'); vueCorps.appendChild(zone);
+    champ.addEventListener('input', function () { rechercheMusique = champ.value; frappeMusique = Date.now(); listerChansons(zone, d); });
+    if (Date.now() - frappeMusique < 4000) { champ.focus(); } // la liste s'est rechargée pendant qu'il tapait
+    listerChansons(zone, d);
+    var plus = el('button', 'bouton-ligne', '➕ Ajouter une chanson'); plus.type = 'button'; plus.style.marginTop = '18px';
+    plus.addEventListener('click', ajouterChanson); vueCorps.appendChild(plus);
+  }
+  function listerChansons(zone, d) {
+    zone.innerHTML = '';
+    var liste = chansonsVisibles(d), amis = vueMusique === 'amis';
+    if (!liste.length) { zone.appendChild(el('p', '', rechercheMusique ? 'Aucune chanson trouvée dans cette liste.' : amis ? 'Ouvre une chanson et appuie sur « Dans ma liste entre amis » pour la voir ici.' : 'Rien dans cette liste pour l\'instant.')); return; }
+    // YouTube enchaîne jusqu'à 50 vidéos avec un seul lien, sans créer de playlist dans le compte
+    var ids = liste.map(function (c) { return idVideo(amis ? c.karaoke : c.maVersion || c.original); }).filter(String).slice(0, 50);
+    if (ids.length > 1) { zone.appendChild(versLe('▶️ Tout enchaîner sur YouTube (' + ids.length + (amis ? ' karaokés)' : ' chansons)'), 'https://www.youtube.com/watch_videos?video_ids=' + ids.join(','), 'principal')); }
+    if (amis) { zone.appendChild(el('p', 'petit', 'Pour la télé de tes amis : appuie sur 🎤, puis sur le bouton « Caster » en haut de la vidéo dans YouTube.')); liste.forEach(function (c) { zone.appendChild(ligneChanson(c)); }); return; }
+    ETATS_CHANSON.concat([['', '❓ À classer']]).forEach(function (e) {
+      var l = liste.filter(function (c) { return (c.etat || '') === e[0]; }); if (!l.length) { return; }
+      zone.appendChild(el('div', 'groupe', e[1] + ' (' + l.length + ')')); l.forEach(function (c) { zone.appendChild(ligneChanson(c)); });
+    });
+  }
+  function ligneChanson(c) {
+    var li = el('div', 'chanson'), q = el('div', 'quoi');
+    q.appendChild(el('div', 'titre', c.titre || '(sans titre)'));
+    var meta = [c.artiste, c.tonalite ? 'ma tonalité : ' + c.tonalite : ''].filter(Boolean).join(' · ');
+    if (meta) { q.appendChild(el('div', 'meta', meta)); }
+    rendreOuvrable(q, function () { ouvrirChanson(c); }); li.appendChild(q);
+    var k = lienSur(c.karaoke), a = versLe(k ? '🎤' : '🔎', k || chercherSur(c, 'karaoké'), 'jouer');
+    a.setAttribute('aria-label', k ? 'Karaoké de ' + c.titre : 'Chercher un karaoké de ' + c.titre); li.appendChild(a);
+    return li;
+  }
+  function ouvrirChanson(c) { ouvrirFiche('🎵 Chanson', function (z) { dessinerFicheChanson(z, c); }); }
+  function garderChansons() { if (donneesVue && donneesVue.chansons) { localStorage.setItem('nev:liste:musique', JSON.stringify(donneesVue)); } }
+  function majChanson(c, champs) {
+    // La fiche peut rester ouverte pendant que la liste se recharge : on met à jour les deux
+    [c].concat((donneesVue && donneesVue.chansons || []).filter(function (x) { return x.id === c.id && x !== c; })).forEach(function (x) { for (var k in champs) { x[k] = champs[k]; } });
+    garderChansons();
+  }
+  function changerChanson(c, champs) {
+    var avant = {}; for (var k in champs) { avant[k] = c[k]; }
+    majChanson(c, champs);
+    return appel('chanson_modifier', { id: c.id, champs: champs }, 11).then(function () { montrerToast('💾 Enregistré dans Notion'); })
+      .catch(function (err) { majChanson(c, avant); dire(err); throw err; });
+  }
+  function dessinerFicheChanson(z, c) {
+    var saisies = [];
+    function sauver() {
+      var ch = {}, n = 0;
+      saisies.forEach(function (x) {
+        var v = x[1].value.trim(); if (v === String(c[x[0]] || '').trim()) { return; }
+        if (x[2] && v && !lienSur(v)) { montrerToast('Ce lien doit commencer par https://'); return; }
+        ch[x[0]] = v; n++;
+      });
+      if (n) { changerChanson(c, ch).catch(function () {}); }
+    }
+    enregistrerFiche = sauver;
+    function refaire(champs) {
+      sauver();
+      function encore() { var h = zoneFiche.scrollTop; if (pileFiches.length) { montrerFiche(); zoneFiche.scrollTop = h; } }
+      var p = changerChanson(c, champs); encore(); p.catch(encore);
+    }
+    function saisie(cle, lignes, invite, lien) {
+      var t = el(lien ? 'input' : 'textarea', 'champ'); if (lien) { t.type = 'url'; } else { t.rows = lignes; }
+      t.value = c[cle] || ''; t.placeholder = invite; t.setAttribute('aria-label', invite); t.addEventListener('change', sauver); saisies.push([cle, t, lien]); return t;
+    }
+    z.appendChild(el('h2', '', c.titre)).style.margin = '4px 0 0';
+    z.appendChild(el('div', 'petit', [c.artiste, c.langue].filter(Boolean).join(' · ')));
+    if (c.version) { z.appendChild(el('p', '', '🎯 Ma version : ' + c.version)).style.margin = '10px 0 0'; }
+
+    sousTitre(z, 'Chanter');
+    var g = el('div', 'liens-chanson'); z.appendChild(g);
+    function bouton(zone, url, texteLien, recherche, classe) {
+      if (lienSur(url)) { zone.appendChild(versLe(texteLien, url, classe)); }
+      else if (recherche) { zone.appendChild(versLe('🔎 Chercher : ' + texteLien, recherche, 'absent')); }
+    }
+    bouton(g, c.karaoke, '🎤 Karaoké', chercherSur(c, 'karaoké'), 'large');
+    bouton(g, c.maVersion, '🎯 Ma version', '', 'large');
+    bouton(g, c.original, '🎧 Original', chercherSur(c, ''));
+    bouton(g, c.paroles, '💬 Vidéo avec paroles', chercherSur(c, 'paroles lyrics'));
+
+    sousTitre(z, 'Imprimer');
+    var i = el('div', 'liens-chanson'); z.appendChild(i);
+    var web = 'https://www.google.com/search?q=';
+    bouton(i, c.texte, '📄 Texte', lienSur(c.ouTexte) || web + encodeURIComponent(c.titre + ' ' + (c.artiste || '') + ' paroles'));
+    bouton(i, c.partition, '🎼 Partition', lienSur(c.ouPartition) || web + encodeURIComponent('partition piano chant ' + c.titre + ' ' + (c.artiste || '')));
+
+    sousTitre(z, 'Reprises');
+    var p = el('div', 'liens-chanson'), noms = String(c.reprises || '').split(';'); z.appendChild(p);
+    [c.reprise1, c.reprise2, c.reprise3].forEach(function (u, n) { bouton(p, u, '▶️ ' + ((noms[n] || '').trim() || 'Reprise ' + (n + 1))); });
+    p.appendChild(versLe('🔎 Chercher d\'autres reprises', chercherSur(c, 'cover reprise'), 'absent'));
+    if (lienSur(c.enregistrements)) { sousTitre(z, 'Moi'); var m = el('div', 'liens-chanson'); bouton(m, c.enregistrements, '🎙️ Mon enregistrement'); z.appendChild(m); }
+
+    sousTitre(z, 'Où j\'en suis');
+    puces(z, ETATS_CHANSON, function (v) { return c.etat === v; }, function (v) { refaire({ etat: v }); });
+    var am = el('div'); am.style.marginTop = '8px'; z.appendChild(am);
+    puces(am, [['oui', (c.amis ? '✓ ' : '') + '🎤 Dans ma liste entre amis']], function () { return !!c.amis; }, function () { refaire({ amis: !c.amis }); });
+
+    sousTitre(z, 'À travailler (conseils de ma prof)');
+    z.appendChild(saisie('travailler', 4, 'Ce que je dois reprendre'));
+    sousTitre(z, 'Notes');
+    z.appendChild(saisie('notes', 3, 'Rien pour l\'instant'));
+
+    var det = el('details'), res = el('summary', '', '✏️ Modifier la chanson et ses liens'); res.style.cssText = 'font-size:16px;padding:12px 0 4px;margin-top:12px;cursor:pointer'; det.appendChild(res); z.appendChild(det);
+    det.open = detailsChanson === c.id; det.addEventListener('toggle', function () { detailsChanson = det.open ? c.id : ''; });
+    function etiquette(t, champ) { det.appendChild(el('span', 'etiquette', t)); det.appendChild(champ); }
+    etiquette('Artiste', saisie('artiste', 1, 'Artiste'));
+    det.appendChild(el('span', 'etiquette', 'Langue'));
+    puces(det, [['Français', 'Français'], ['Anglais', 'Anglais'], ['Autre', 'Autre']], function (v) { return c.langue === v; }, function (v) { refaire({ langue: v }); });
+    etiquette('La version que je chante', saisie('version', 1, 'Exemple : version acoustique de 2018'));
+    etiquette('Ma tonalité', saisie('tonalite', 1, 'Exemple : ré'));
+    LIENS_CHANSON.forEach(function (l) { etiquette(l[1], saisie(l[0], 1, 'Colle le lien ici', true)); });
+    etiquette('Noms des reprises, séparés par ;', saisie('reprises', 1, 'Exemple : Rick Astley; The Vamps'));
+    if (lienSur(c.acheter)) { lienFiche(z, c.acheter, '🛒 Karaoké à acheter'); }
+    if (lienSur(c.url)) { lienFiche(z, c.url, 'Ouvrir dans Notion'); }
+  }
+  function ajouterChanson() {
+    ouvrirFiche('➕ Nouvelle chanson', function (z) {
+      var langue = 'Français', etat = 'À apprendre';
+      var t = el('input', 'champ'), a = el('input', 'champ');
+      t.placeholder = 'Titre'; a.placeholder = 'Artiste'; t.setAttribute('aria-label', 'Titre'); a.setAttribute('aria-label', 'Artiste'); a.style.marginTop = '8px';
+      z.appendChild(t); z.appendChild(a);
+      function choix(titre, options, lire, ecrire) {
+        sousTitre(z, titre); var zone = el('div'); z.appendChild(zone);
+        (function dessinerChoix() { zone.innerHTML = ''; puces(zone, options, function (v) { return lire() === v; }, function (v) { ecrire(v); dessinerChoix(); }); })();
+      }
+      choix('Langue', [['Français', 'Français'], ['Anglais', 'Anglais'], ['Autre', 'Autre']], function () { return langue; }, function (v) { langue = v; });
+      choix('Où j\'en suis', ETATS_CHANSON, function () { return etat; }, function (v) { etat = v; });
+      var ok = el('button', 'principal', 'Ajouter'); ok.type = 'button'; z.appendChild(ok);
+      ok.addEventListener('click', function () {
+        var titre = t.value.trim(); if (!titre) { t.focus(); return; }
+        ok.disabled = true; ok.textContent = 'Envoi…';
+        appel('chanson_ajouter', { titre: titre, artiste: a.value.trim(), langue: langue, etat: etat }, 11).then(function (r) {
+          if (donneesVue && donneesVue.chansons) { donneesVue.chansons.push(r.chanson); garderChansons(); }
+          montrerToast('🎵 Ajoutée');
+          if (z.isConnected && ok.isConnected) { history.back(); }
+        }).catch(function (err) { ok.disabled = false; ok.textContent = 'Ajouter'; dire(err); });
+      });
+    });
+  }
+
   var DESSINS = {
     taches: dessinerTaches, projets: dessinerProjets, idees: dessinerIdees,
     semaine: dessinerSemaine, maintenant: dessinerMaintenant, relances: dessinerRelances, rdv: dessinerRdv,
-    bilans: dessinerBilans, veilles: dessinerVeilles, habitudes: dessinerHabitudes, equipe: dessinerEquipe, orbit: dessinerOrbit
+    bilans: dessinerBilans, veilles: dessinerVeilles, habitudes: dessinerHabitudes, equipe: dessinerEquipe, musique: dessinerMusique, orbit: dessinerOrbit
   };
 
   // Pastille des tâches au démarrage (dernière liste connue, puis mise à jour discrète si tout est en place)
