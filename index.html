@@ -339,7 +339,7 @@
 <body>
   <div id="bandeau">
     <img src="logo-tsc.png" alt="Terrain Sud Conseil">
-    <h1>Orbit<small id="versionHaut">v5.7 · 28/12</small></h1>
+    <h1>Orbit<small id="versionHaut">v5.8 · 28/12</small></h1>
     <div class="droite"><span class="date" id="date"></span><button id="profil" type="button" aria-label="Profil et réglages"><img src="profil-jg.png" alt="Profil"></button></div>
   </div>
   <div id="milieu">
@@ -365,7 +365,7 @@
     <h2>Autres satellites</h2>
     <div class="grille" id="grillePlus"></div>
     <button class="fermer" type="button" data-fermer>Fermer</button>
-    <div id="version">Orbit v5.7 · 28/12/2026</div>
+    <div id="version">Orbit v5.8 · 28/12/2026</div>
   </div></div>
   <div class="voile" id="voileProfil"><div class="feuille">
     <div class="profil-tete"><img src="profil-jg.png" alt=""><div><h2 style="margin:0">Jérémy</h2><div class="petit">Identification et profil : bientôt</div></div></div>
@@ -775,7 +775,7 @@
     taches: { titre: '✅ Mes tâches', bouton: '🎙️ Parler de mes tâches', prefixe: 'Tâches, ', notion: 'https://www.notion.so/428c6111d92181379cb5fc781f423b04', liste: true },
     projets: { titre: '🚀 Mes projets', bouton: '🎙️ Parler de mes projets', prefixe: 'Projets, ', notion: 'https://www.notion.so/428c6111d921817bb71cff5a67828d61', liste: true },
     idees: { titre: '💡 Mes idées', bouton: '🎙️ Ajouter ou corriger une idée', prefixe: 'Idées, ', notion: 'https://www.notion.so/428c6111d921816aa161dcde2a549150', liste: true },
-    semaine: { titre: '🗓️ Ma semaine', bouton: '🎙️ Organiser ma semaine', prefixe: 'Semaine, ', notion: 'https://www.notion.so/430c6111d92181fa94cfd811eb921b18', liste: true },
+    semaine: { titre: '🗓️ Mon planning', bouton: '🎙️ Organiser mon planning', prefixe: 'Semaine, ', notion: 'https://www.notion.so/430c6111d92181fa94cfd811eb921b18', liste: true },
     maintenant: { titre: '🧭 Je fais quoi maintenant ?', bouton: '🎙️ Dire ce que je fais', prefixe: 'Maintenant, ', liste: true },
     relances: { titre: '🔔 Mes relances', bouton: '🎙️ Parler de mes relances', prefixe: 'Relances, ', notion: 'https://www.notion.so/428c6111d92181379cb5fc781f423b04', liste: true },
     rdv: { titre: '🤝 Mes rendez-vous', bouton: '🎙️ Parler de mes rendez-vous', prefixe: 'Rendez-vous, ', liste: true },
@@ -1150,7 +1150,7 @@
   // ouvre : page déjà branchée. Sinon, fiche « bientôt » qui dit ce que fera le satellite.
   var ORBITE = [
     { ic: '☀️', nom: 'Matin', ouvre: 'matin' },
-    { ic: '🗓️', nom: 'Semaine', ouvre: 'semaine' },
+    { ic: '🗓️', nom: 'Planning', ouvre: 'semaine' },
     { ic: '✅', nom: 'Tâches', ouvre: 'taches' },
     { ic: '⚡', nom: 'Trier', ouvre: 'tri' },
     { ic: '🚀', nom: 'Projets', ouvre: 'projets' },
@@ -1843,7 +1843,8 @@
     });
   }
   // ---------- 🛠️ Orbit : les nouveautés, et le bouton pour parler à Claude de l'appli ----------
-  var NOUVEAUTES = [['v5.7 · 28/12', ['🧭 Maintenant : d\'abord les mêmes « à faire absolument » que Matin et Semaine, puis la suite de ta journée', '🪐 Boutons dans ton ordre : Matin, Semaine, Tâches, Trier, Projets, Bilan, Plus']],
+  var NOUVEAUTES = [['v5.8 · 28/12', ['🗓️ Le bouton Semaine s\'appelle maintenant Planning']],
+    ['v5.7 · 28/12', ['🧭 Maintenant : d\'abord les mêmes « à faire absolument » que Matin et Semaine, puis la suite de ta journée', '🪐 Boutons dans ton ordre : Matin, Semaine, Tâches, Trier, Projets, Bilan, Plus']],
     ['v5.6 · 28/12', ['⭐ Tâches : « À faire absolument aujourd\'hui » en haut, la même liste que dans Matin et Semaine', '⏭ Le bouton « reporter » est aussi dans Matin et Semaine']],
     ['v5.5 · 28/12', ['📚 Bilan : la liste de tes anciens bilans, lisible aussi sans réseau', '🔁 Tâches : une partie « Tâches régulières ». Tu coches, elle repart pour la prochaine fois', '🌙 Bilan demandé sans réseau : il attend et part tout seul', 'Orbit s\'ouvre même sans réseau', '🧭 Maintenant est rangé dans ⋯ Plus']],
     ['v5.4 · 28/12', ['☀️ Matin, 🗓️ Semaine et 🧭 Maintenant lisent la même semaine : mêmes priorités, dans le même ordre', 'Une priorité ⭐ prévue un autre jour n\'est plus répétée ailleurs', 'Semaine, vue « Tout » : même ordre que le tableau']],
@@ -2607,7 +2608,7 @@
         l.appendChild(cb); l.appendChild(q); enc.appendChild(l);
       });
     }
-    [['🗓️ Voir ma semaine', 'semaine'], ['✅ Voir mes tâches', 'taches']].forEach(function (x) {
+    [['🗓️ Voir mon planning', 'semaine'], ['✅ Voir mes tâches', 'taches']].forEach(function (x) {
       var voir = el('button', 'bouton-ligne', x[0]); voir.type = 'button'; voir.style.marginRight = '8px';
       voir.addEventListener('click', function () { history.back(); setTimeout(function () { ouvrir(x[1]); }, 50); });
       enc.appendChild(voir);
