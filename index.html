@@ -154,7 +154,7 @@
   .item .quoi { flex: 1; min-width: 0; }
   .item .titre { font-size: 16px; line-height: 1.3; }
   .item .meta { font-size: 12.5px; color: var(--doux); margin-top: 2px; }
-  .item .report { flex: none; width: 40px; height: 34px; border-radius: 10px; border: 2px solid var(--carte); background: transparent; color: var(--texte); font-size: 16px; padding: 0; }
+  .item .report, .fiche .report, .ligne-ev .report { flex: none; width: 40px; height: 34px; border-radius: 10px; border: 2px solid var(--carte); background: transparent; color: var(--texte); font-size: 16px; padding: 0; }
   .carte { display: block; width: 100%; text-align: left; background: var(--carte); border: none; border-radius: 12px; padding: 12px 14px; margin: 10px 0; color: var(--texte); font-family: var(--police); }
   .carte .titre { font-size: 16px; font-weight: 700; }
   .carte .meta { font-size: 13px; color: var(--doux); margin-top: 3px; }
@@ -241,6 +241,8 @@
   .case.absolu .moment { color: var(--alerte); }
   .fiche { display: flex; gap: 8px; align-items: flex-start; background: var(--carte); border-left: 4px solid var(--doux); border-radius: 10px; padding: 10px 12px; margin-top: 6px; font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; }
   .fiche .t { flex: 1; min-width: 0; }
+  .fiche .report, .ligne-ev .report { margin: -4px 0; border-color: rgba(127,127,127,.45); }
+  .fiche.fini .report { display: none; }
   .fiche .hh { display: block; font-size: 12px; color: var(--doux); }
   .fiche.bloc { border-color: var(--accent); }
   .fiche.basket { border-color: #E8833A; }
@@ -320,18 +322,24 @@
     .tableau .colonne .tete small { display: block; margin-left: 0; }
     .colonne { padding: 10px; }
     .fiche { font-size: 14px; padding: 8px 10px; }
+    /* Colonnes étroites : ⏭ sous le rond à cocher, pour laisser toute la largeur au texte */
+    .tableau .fiche:has(.report) { position: relative; }
+    .tableau .fiche:not(.fini):has(.report) { min-height: 72px; }
+    .tableau .fiche .report { position: absolute; left: 10px; top: 42px; width: 28px; height: 24px; margin: 0; font-size: 12px; border-radius: 8px; }
     .rien { display: none; }
   }
   @media (min-width: 900px) and (max-width: 1150px) {
     .colonne { padding: 6px; }
     .fiche { font-size: 13px; padding: 6px; flex-direction: column; }
+    .tableau .fiche .report { position: absolute; left: 44px; top: 6px; }
+    .tableau .fiche:not(.fini):has(.report) { min-height: 0; }
   }
   </style>
 </head>
 <body>
   <div id="bandeau">
     <img src="logo-tsc.png" alt="Terrain Sud Conseil">
-    <h1>Orbit<small id="versionHaut">v5.5.1 · 28/12</small></h1>
+    <h1>Orbit<small id="versionHaut">v5.6 · 28/12</small></h1>
     <div class="droite"><span class="date" id="date"></span><button id="profil" type="button" aria-label="Profil et réglages"><img src="profil-jg.png" alt="Profil"></button></div>
   </div>
   <div id="milieu">
@@ -357,7 +365,7 @@
     <h2>Autres satellites</h2>
     <div class="grille" id="grillePlus"></div>
     <button class="fermer" type="button" data-fermer>Fermer</button>
-    <div id="version">Orbit v5.5.1 · 28/12/2026</div>
+    <div id="version">Orbit v5.6 · 28/12/2026</div>
   </div></div>
   <div class="voile" id="voileProfil"><div class="feuille">
     <div class="profil-tete"><img src="profil-jg.png" alt=""><div><h2 style="margin:0">Jérémy</h2><div class="petit">Identification et profil : bientôt</div></div></div>
@@ -890,6 +898,7 @@
       sujetRdv = null;
       majVueDictee();
       ouvrirListe(type);
+      if (type === 'taches') { chargerSemaineEnCours().then(redessiner).catch(function () {}); } // pour les ⭐ du jour
       return;
     }
     var source = SOURCE[type];
@@ -1375,7 +1384,9 @@
     vueCorps.appendChild(filtres);
     function garder(t) { return filtreTaches === 'Tout' || t.proPerso === filtreTaches; }
     if (vueTaches === 'faites') { dessinerFaites(garder); return; }
-    var liste = (d.taches || []).filter(garder), rien = true;
+    var absolus = vueTaches === 'matrice' ? [] : dessinerAbsolus(auj);
+    var liste = (d.taches || []).filter(garder), rien = !absolus.length;
+    if (vueTaches === 'ordre') { liste = liste.filter(function (t) { return absolus.indexOf(idNu(t.id)) === -1; }); }
     function groupe(titre, l, classe, parent) {
       if (!l.length) { return; }
       rien = false;
@@ -1416,6 +1427,15 @@
       });
     }
     if (rien) { vueCorps.appendChild(el('p', '', 'Rien à faire ici. 🎉')); }
+  }
+  // ⭐ Les priorités du jour, les mêmes que dans Matin et Semaine, dans le même ordre. Le filtre Pro ou Perso ne les cache pas.
+  function dessinerAbsolus(auj) {
+    var sem = semaineEnCours(), l = sem ? prioritesDuJour(sem, auj, auj) : [];
+    if (!l.length) { return []; }
+    var faites = l.filter(function (p) { return p.fait; }).length;
+    vueCorps.appendChild(el('div', 'groupe', '⭐ À faire absolument aujourd\'hui (' + (faites ? faites + ' sur ' + l.length + (faites > 1 ? ' faites' : ' faite') : l.length) + ')'));
+    l.forEach(function (p) { var t = !p.fait && tacheOuverte(p.id); vueCorps.appendChild(t ? ligneTache(t) : ficheAbsolu(p)); });
+    return l.map(function (p) { return idNu(p.id); });
   }
   // 🔁 Tâches régulières : à part et tout en haut. Celles des 7 jours sont visibles, les autres repliées avec leur prochaine date.
   function dessinerRegulieres(l, auj, trouve) {
@@ -1508,6 +1528,13 @@
     noeud.addEventListener('click', ouvre);
     noeud.addEventListener('keydown', function (e) { if (e.key === 'Enter') { ouvre(); } });
   }
+  // ⏭ : le même bouton dans Tâches, Matin et Semaine
+  function boutonReport(t) {
+    var b = el('button', 'report', '⏭'); b.type = 'button'; b.setAttribute('aria-label', 'Reporter');
+    b.addEventListener('click', function (e) { e.stopPropagation(); demanderDate(t.titre, t.echeance, function (date) { reporterTache(t, date); }); });
+    return b;
+  }
+  function tacheOuverte(id) { return tachesCache().filter(function (x) { return idNu(x.id) === idNu(id); })[0]; }
   function ligneTache(t, pourquoi) {
     var li = el('div', 'item' + (t.codeRouge ? ' code-rouge' : ''));
     var coche = el('button', 'rond-coche', ''); coche.type = 'button'; coche.setAttribute('aria-label', 'Cocher');
@@ -1524,15 +1551,13 @@
     if (t.regulier) { meta.push('🔁 ' + t.regulier.charAt(0).toLowerCase() + t.regulier.slice(1)); }
     if (t.domaine) { meta.push(t.domaine); }
     if (meta.length) { quoi.appendChild(el('div', 'meta', meta.join(' · '))); }
-    var report = el('button', 'report', '⏭'); report.type = 'button'; report.setAttribute('aria-label', 'Reporter');
-    li.appendChild(coche); li.appendChild(quoi); li.appendChild(report);
+    li.appendChild(coche); li.appendChild(quoi); li.appendChild(boutonReport(t));
     coche.addEventListener('click', function () {
       if (li.classList.contains('fait')) { return; }
       li.classList.add('fait'); coche.textContent = '✓';
       terminerTache(t).then(function () { setTimeout(redessiner, 900); }).catch(function (err) { li.classList.remove('fait'); coche.textContent = ''; dire(err); });
     });
     rendreOuvrable(quoi, function () { ouvrirTache(t); });
-    report.addEventListener('click', function () { demanderDate(t.titre, t.echeance, function (date) { reporterTache(t, date); }); });
     return li;
   }
   function terminerTache(t) {
@@ -1818,7 +1843,8 @@
     });
   }
   // ---------- 🛠️ Orbit : les nouveautés, et le bouton pour parler à Claude de l'appli ----------
-  var NOUVEAUTES = [['v5.5 · 28/12', ['📚 Bilan : la liste de tes anciens bilans, lisible aussi sans réseau', '🔁 Tâches : une partie « Tâches régulières ». Tu coches, elle repart pour la prochaine fois', '🌙 Bilan demandé sans réseau : il attend et part tout seul', 'Orbit s\'ouvre même sans réseau', '🧭 Maintenant est rangé dans ⋯ Plus']],
+  var NOUVEAUTES = [['v5.6 · 28/12', ['⭐ Tâches : « À faire absolument aujourd\'hui » en haut, la même liste que dans Matin et Semaine', '⏭ Le bouton « reporter » est aussi dans Matin et Semaine']],
+    ['v5.5 · 28/12', ['📚 Bilan : la liste de tes anciens bilans, lisible aussi sans réseau', '🔁 Tâches : une partie « Tâches régulières ». Tu coches, elle repart pour la prochaine fois', '🌙 Bilan demandé sans réseau : il attend et part tout seul', 'Orbit s\'ouvre même sans réseau', '🧭 Maintenant est rangé dans ⋯ Plus']],
     ['v5.4 · 28/12', ['☀️ Matin, 🗓️ Semaine et 🧭 Maintenant lisent la même semaine : mêmes priorités, dans le même ordre', 'Une priorité ⭐ prévue un autre jour n\'est plus répétée ailleurs', 'Semaine, vue « Tout » : même ordre que le tableau']],
     ['v5.2 · 24/12', ['☀️ Matin et 🗓️ Semaine montrent la même journée : mêmes priorités, mêmes blocs, mêmes tâches']],
     ['v5.1 · 24/12', ['📎 Joindre une photo, une capture ou un document à une note', 'Tâches par domaine : le pro d\'abord, et chaque domaine s\'ouvre ou se replie d\'un appui', 'Retaper le code et Tout recharger demandent une confirmation', 'La barre tout en bas du téléphone n\'est plus verte (dès que le téléphone a mis Orbit à jour)']],
@@ -2056,8 +2082,10 @@
         .then(function () { bouton.disabled = false; });
     }
     bouton.addEventListener('click', basculer);
+    var aReporter = tacheOuverte(p.id);
+    if (aReporter) { f.appendChild(boutonReport(aReporter)); }
     rendreOuvrable(f.querySelector('.t'), function () {
-      var t = tachesCache().filter(function (x) { return idNu(x.id) === idNu(p.id); })[0];
+      var t = tacheOuverte(p.id);
       if (t) { ouvrirTache(t); } else { montrerToast('Tâche déjà faite : retrouve-la dans Tâches, « Faites »'); }
     });
     return f;
@@ -2186,8 +2214,8 @@
     for (var i = 0; i < 7; i++) {
       var jour = plusJours(d.debut, i), contenu = [], lignes = [], absolus = filtreSemaine === 'Tout' ? prioritesDuJour(d, jour, auj) : [];
       absolus.forEach(function (p, n) {
-        var l = ligneEv('⭐', (p.fait ? '✅ ' : '') + p.titre, 'à faire absolument'), t = tachesCache().filter(function (x) { return idNu(x.id) === idNu(p.id); })[0];
-        if (t) { rendreOuvrable(l, function () { ouvrirTache(t); }); }
+        var l = ligneEv('⭐', (p.fait ? '✅ ' : '') + p.titre, 'à faire absolument'), t = tacheOuverte(p.id);
+        if (t) { rendreOuvrable(l.querySelector('.t'), function () { ouvrirTache(t); }); l.appendChild(boutonReport(t)); }
         lignes.push({ m: '⭐ À faire absolument', h: ('0' + n).slice(-2), n: l });
       });
       // Même ordre que le tableau et la page Matin : journée entière, à faire absolument, matin, midi, après-midi, soir
@@ -2212,7 +2240,7 @@
       if (filtreSemaine === 'Tout' || filtreSemaine === 'Tâches') {
         (filtreSemaine === 'Tout' ? autresTaches(d, jour, absolus) : taches.filter(function (t) { return jourDe(t) === jour; }).sort(parPoids))
           .forEach(function (t) {
-            var l = ligneEv('tâche', '▫️ ' + t.titre, t.domaine || ''); rendreOuvrable(l, function () { ouvrirTache(t); }); contenu.push(l);
+            var l = ligneEv('tâche', '▫️ ' + t.titre, t.domaine || ''); rendreOuvrable(l.querySelector('.t'), function () { ouvrirTache(t); }); l.appendChild(boutonReport(t)); contenu.push(l);
           });
       }
       if (filtreSemaine === 'Tout' && jour === auj && tachesEnRetard(auj, absolus).length) { contenu.push(ligneEv('⏰', tachesEnRetard(auj, absolus).length + ' en retard (à voir dans Tâches)')); }
