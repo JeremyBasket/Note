@@ -66,6 +66,7 @@
   .sat.bientot .rond { opacity: .55; border-color: rgba(183,201,191,.35); }
   .sat .nom { font-size: 11px; color: var(--doux); white-space: nowrap; }
   .sat .pastille { position: absolute; top: -2px; right: 2px; background: var(--rouge); color: #fff; font-size: 10px; font-weight: 700; border-radius: 9px; padding: 1px 5px; }
+  .sat.a-part { left: 6%; top: 4%; }
   .sat:active .rond { background: var(--accent); }
   #etat { min-height: 20px; color: var(--doux); font-size: 14px; text-align: center; padding: 0 8px; }
   #attente { color: var(--accent); font-size: 14px; text-align: center; min-height: 0; }
@@ -184,6 +185,18 @@
   .liens-chanson a.absent { background: transparent; border: 2px dashed var(--carte); color: var(--doux); font-weight: 400; }
   .liens-chanson a.large { grid-column: 1 / -1; background: var(--accent); color: var(--fond); }
   .etiquette { display: block; font-size: 13px; color: var(--doux); margin: 10px 0 4px; }
+  /* Courses */
+  .ajout-course { display: flex; gap: 8px; margin-top: 12px; }
+  .ajout-course .champ { flex: 1; min-width: 0; }
+  button.jouer { background: transparent; font-family: var(--police); padding: 0; }
+  button.jouer.plein { background: var(--accent); color: var(--fond); }
+  button.jouer.ecoute { background: var(--rouge); border-color: var(--rouge); animation: pulse 1.4s infinite; }
+  .ajout-course [hidden] { display: none; }
+  .encart.sac { padding: 8px 14px; font-size: 15px; }
+  .outils-courses { margin-top: 22px; }
+  .item .rond-coche.plein { background: var(--accent); }
+  .item.ecarte .quoi, .item.ecarte .prix-ticket { opacity: .45; }
+  .item .prix-ticket { flex: none; width: 76px; text-align: right; }
   /* Fiches (tâche, projet, idée, bloc) et choix de date */
   .feuille { max-height: 94dvh; overflow-y: auto; }
   #voileFiche .feuille { padding-top: 0; }
@@ -369,7 +382,7 @@
 <body>
   <div id="bandeau">
     <img src="logo-tsc.png" alt="Terrain Sud Conseil">
-    <h1>Orbit<small id="versionHaut">v6.2 · 28/12</small></h1>
+    <h1>Orbit<small id="versionHaut">v6.3 · 28/12</small></h1>
     <div class="droite"><span class="date" id="date"></span><button id="profil" type="button" aria-label="Profil et réglages"><img src="profil-jg.png" alt="Profil"></button></div>
   </div>
   <div id="milieu">
@@ -395,7 +408,7 @@
     <h2>Autres satellites</h2>
     <div class="grille" id="grillePlus"></div>
     <button class="fermer" type="button" data-fermer>Fermer</button>
-    <div id="version">Orbit v6.2 · 28/12/2026</div>
+    <div id="version">Orbit v6.3 · 28/12/2026</div>
   </div></div>
   <div class="voile" id="voileProfil"><div class="feuille">
     <div class="profil-tete"><img src="profil-jg.png" alt=""><div><h2 style="margin:0">Jérémy</h2><div class="petit">Identification et profil : bientôt</div></div></div>
@@ -828,6 +841,7 @@
     sport: { titre: '💪 Mon sport', bouton: '🎙️ Une note sur mon sport', prefixe: 'Sport, ', liste: true },
     equipe: { titre: '👥 Équipe (QG)', bouton: '🎙️ Parler de l\'équipe', prefixe: 'Équipe, ', notion: 'https://www.notion.so/43dc6111d9218113b104d6627ebd6504', liste: true },
     musique: { titre: '🎵 Ma musique', bouton: '🎙️ Une note sur mon chant', prefixe: 'Musique, ', notion: 'https://www.notion.so/443c6111d9218131aae8e8666505d0de', liste: true },
+    courses: { titre: '🛒 Mes courses', notion: 'https://www.notion.so/444c6111d92181afb87df611da422d65', liste: true },
     orbit: { titre: '🛠️ Améliorer Orbit', bouton: '🎙️ Dire ce qu\'il faut changer', prefixe: 'Orbit, ', liste: true }
   };
   function echapper(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
@@ -1298,7 +1312,7 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { envoyerBilanEnAttente(); } });
   setTimeout(envoyerBilanEnAttente, 0); // à l'ouverture
   ['bilan', 'tri'].forEach(function (t) { if (lireEnCours(t)) { suivre(t); } });
-  function fermerVue() { if (ecouteVue) { arreterVue(); } vue.classList.remove('ouverte'); vueActuelle = null; sujetRdv = null; cacherToast(); }
+  function fermerVue() { if (ecouteVue) { arreterVue(); } vue.classList.remove('ouverte'); vueActuelle = null; sujetRdv = null; arreterDicteeCourses(); cacherToast(); }
   document.getElementById('retour').addEventListener('click', function () { history.back(); });
   window.addEventListener('popstate', function () { if (pileFiches.length) { depilerFiche(); return; } if (vue.classList.contains('ouverte')) {
     fermerVue(); var r = retourVers; retourVers = null; if (r) { setTimeout(function () { if (!vueActuelle) { ouvrir(r); } }, 0); }
@@ -1399,12 +1413,14 @@
     { ic: '☀️', nom: 'Matin', ouvre: 'matin' },
     { ic: '🗓️', nom: 'Planning', ouvre: 'semaine' },
     { ic: '✅', nom: 'Tâches', ouvre: 'taches' },
-    { ic: '⚡', nom: 'Trier', ouvre: 'tri' },
+    { ic: '🛒', nom: 'Courses', ouvre: 'courses' },
     { ic: '🚀', nom: 'Projets', ouvre: 'projets' },
     { ic: '🌙', nom: 'Bilan', ouvre: 'bilan' },
     { ic: '🎵', nom: 'Musique', ouvre: 'musique' },
+    { ic: '🎬', nom: 'Films', txt: 'Tes films et séries : à voir, en cours et vus, avec la plateforme. C\'est la prochaine page à construire.' },
     { ic: '⋯', nom: 'Plus', plus: true }
   ];
+  var A_PART = { ic: '⚡', nom: 'Trier', ouvre: 'tri' }; // hors du cercle, en haut à gauche
   var PLUS = [
     { ic: '🧭', nom: 'Maintenant', ouvre: 'maintenant' },
     { ic: '💡', nom: 'Idées', ouvre: 'idees' },
@@ -1500,6 +1516,7 @@
     b.style.left = (50 + r * Math.cos(angle)) + '%';
     b.style.top = (50 + r * Math.sin(angle)) + '%';
   });
+  creerSat(A_PART, systeme).classList.add('a-part');
   var grille = document.getElementById('grillePlus');
   PLUS.forEach(function (s) { creerSat(s, grille); });
   Array.prototype.forEach.call(document.querySelectorAll('[data-fermer]'), function (b) { b.addEventListener('click', fermerVoiles); });
@@ -1544,10 +1561,12 @@
   }
   function ouvrirListe(type) {
     var cache = (type === 'semaine' && decalageSemaine) ? null : lireListe(type);
+    if (type === 'courses') { cache = appliquerFile(cache || coursesVides()); } // cette page marche aussi sans réseau, dès la première fois
     if (cache) { dessinerListe(type, cache, 'mise à jour…'); } else { message('Chargement…'); }
     chargerListe(type).catch(function (err) {
       if (vueActuelle !== type) { return; }
       var m = err && err.message;
+      if (type === 'courses' && m !== 'code faux') { dessinerListe(type, donneesVue || cache, m === 'script' ? 'Le nouveau script Google n\'est pas encore collé : ta liste reste sur cet appareil en attendant.' : /^Notion|clé/.test(m) ? 'Problème : ' + m : 'pas de réseau, tu peux continuer'); return; }
       if (m === 'script') { message('Il faut d\'abord coller le nouveau code du script Google (je te l\'ai envoyé dans Claude), puis le redéployer.'); }
       else if (m === 'cle') { message('Il manque la clé Notion dans le script Google (ligne NOTION).'); }
       else if (m === 'code faux') { message('Code faux : reviens en arrière et rouvre la page pour le retaper.'); }
@@ -2112,7 +2131,8 @@
     });
   }
   // ---------- 🛠️ Orbit : les nouveautés, et le bouton pour parler à Claude de l'appli ----------
-  var NOUVEAUTES = [['v6.2 · 28/12', ['📋 Point du lundi : 8 lignes courtes, un bouton par point', '❤️ Santé et 💪 Sport (dans ⋯ Plus) : rendez-vous à prendre, énergie, séances toutes prêtes à placer dans ta semaine', '🚀 Dans une idée : un bouton pour la lancer avec Claude', '🎨 La case des saisons reste cochée quand tu choisis une couleur : elle vaut pour la journée', '🌙 Couleurs Nuit : du coucher au lever du soleil']],
+  var NOUVEAUTES = [['v6.3 · 28/12', ['🛒 Courses : une liste à cocher par magasin, qui marche sans réseau', '⭐ Tes articles habituels, « Un jour », et des listes pour une soirée ou des vacances', '💶 Prix : Orbit te dit si c\'est cher, d\'après les prix déjà notés', '📤 Envoyer une liste, en importer une, commander en ligne', '⚡ Trier est maintenant à part, en haut à gauche']],
+    ['v6.2 · 28/12', ['📋 Point du lundi : 8 lignes courtes, un bouton par point', '❤️ Santé et 💪 Sport (dans ⋯ Plus) : rendez-vous à prendre, énergie, séances toutes prêtes à placer dans ta semaine', '🚀 Dans une idée : un bouton pour la lancer avec Claude', '🎨 La case des saisons reste cochée quand tu choisis une couleur : elle vaut pour la journée', '🌙 Couleurs Nuit : du coucher au lever du soleil']],
     ['v6.0 · 28/12', ['🎵 Musique est dans les boutons principaux', '▶️ Dans la liste : la version que tu chantes s\'ouvre en un appui', '🎯 Dans la fiche : un bouton pour donner le lien de ta version', '⭐ Nouvelles catégories et listes : presque acquise, je maîtrise, repères, Hecto-Pascal, spectacle…']],
     ['v5.9 · 28/12', ['🎵 Musique (dans ⋯ Plus) : tes chansons, avec ta version, le karaoké, les reprises, le texte et la partition', '🎤 Entre amis : ta liste de karaoké, prête à envoyer sur la télé depuis YouTube']],
     ['v5.8 · 28/12', ['🗓️ Le bouton Semaine s\'appelle maintenant Planning']],
@@ -2248,6 +2268,7 @@
     sport: chargerSport,
     equipe: function () { return appel('equipe', null, 6); },
     musique: function () { return appel('chansons', null, 11); },
+    courses: function () { return chargerCourses(); },
     orbit: function () { return Promise.resolve({}); }
   };
 
@@ -3476,10 +3497,506 @@
     });
   }
 
+  // ---------- 🛒 Courses (bases Notion « Courses », « Magasins » et « Prix », script v15) ----------
+  // Tout se fait d'abord sur le téléphone, même sans réseau. Les changements attendent dans une file et partent vers Notion dès que possible.
+  // Aucun nom de magasin dans ce code (page publique) : la liste vient de Notion.
+  var CLE_FILE_COURSES = 'nev:courses:file', filtreCourses = localStorage.getItem('nev:courses:filtre') || 'Tout';
+  var saisieCourses = '', frappeCourses = 0, envoiCourses = null, minuteurCourses = null, nbEnvoisCourses = 0, pliCourses = {}, recoCourses = null;
+  var RAYONS = [
+    ['Surgelés', /surgele|glace|sorbet/], ['Animaux', /croquette|litiere|patee|granule|\bfoin\b|graine/], ['Jardin', /terreau|semis|engrais|paillage|plant\b|rosier/],
+    ['Bricolage', /\bvis\b|cheville|clou|peinture|enduit|joint|planche|colle|ampoule|\bpile|scotch|silicone|perceuse|foret|boulon|isolant|isolation|laine de verre|placo|ciment|robinet|cable|interrupteur|rallonge|tuyau/],
+    ['Hygiène', /dentifrice|shampo|savon|gel douche|deodorant|brosse a dent|rasoir|mousse a raser|coton|papier toilette|\bpq\b|mouchoir|pansement|creme solaire/],
+    ['Entretien', /sopalin|essuie|lessive|liquide vaisselle|eponge|sac poubelle|javel|adoucissant|nettoyant|vinaigre blanc|bicarbonate|pastille|papier alu|film alimentaire|papier cuisson|\bcire\b/],
+    ['Boissons', /\beau\b|\bjus\b|\bbiere|\bvin\b|soda|coca|limonade|sirop|champagne|cidre|pastis|rhum|whisky|\btonic\b/],
+    ['Boulangerie', /\bpain\b|baguette|brioche|croissant|chocolatine|pizza/],
+    ['Poissonnerie', /poisson|saumon|crevette|moule|cabillaud|truite|huitre|colin|lieu noir/],
+    ['Charcuterie et traiteur', /jambon|saucisson|lardon|pate de campagne|chorizo|rillette|foie gras|tarama|houmous/],
+    ['Boucherie', /viande|boeuf|porc|poulet|steak|saucisse|merguez|agneau|dinde|canard|veau|cote|roti|magret/],
+    ['Épicerie sucrée', /sucre|farine|chocolat|confiture|miel|biscuit|gateau|cafe|\bthe\b|tisane|cereale|compote|levure|bonbon|flocon/],
+    ['Épicerie salée', /pate\b|riz\b|huile|vinaigre|\bsel\b|poivre|moutarde|ketchup|mayonnaise|conserve|\bthon\b|sardine|lentille|pois chiche|haricots? rouge|semoule|chips|olive|cacahuete|epice|bouillon|sauce|cornichon|quinoa|soupe/],
+    ['Crèmerie', /lait\b|beurre|creme|yaourt|yogourt|fromage|\boeuf|comte|emmental|gruyere|mozzarella|parmesan|camembert|chevre|feta|raclette/],
+    ['Fruits et légumes', /carotte|pomme|poire|banane|orange|citron|clementine|mandarine|kiwi|raisin|fraise|melon|tomate|salade|laitue|oignon|\bail\b|echalote|poireau|courgette|aubergine|poivron|concombre|chou|brocoli|navet|patate|courge|potiron|potimarron|epinard|champignon|haricot|avocat|persil|basilic|fruit|legume|radis|betterave|endive|celeri|fenouil/],
+    ['Maison', null], ['Autre', null]
+  ];
+  var ORDRE_RAYONS = ['Fruits et légumes', 'Boulangerie', 'Boucherie', 'Charcuterie et traiteur', 'Poissonnerie', 'Crèmerie', 'Épicerie salée', 'Épicerie sucrée', 'Boissons', 'Hygiène', 'Entretien', 'Animaux', 'Maison', 'Bricolage', 'Jardin', 'Surgelés', 'Autre'];
+
+  function coursesVides() { return { articles: [], magasins: [], prix: [], photo: false }; }
+  function dc() { return vueActuelle === 'courses' && donneesVue ? donneesVue : lireListe('courses') || coursesVides(); }
+  function garderCourses(d) { localStorage.setItem('nev:liste:courses', JSON.stringify(d)); }
+  function idC(a) { return a.cle || a.id; }
+  function trouverCourse(id) { return dc().articles.filter(function (a) { return idC(a) === id; })[0]; }
+  // Même article : sans accents, sans pluriel (« Œufs » = « oeuf »)
+  function memeNom(t) { return sansAccent(String(t || '').replace(/œ/gi, 'oe')).replace(/[^a-z0-9]+/g, ' ').trim().split(' ').map(function (m) { return m.length > 3 ? m.replace(/[sx]$/, '') : m; }).join(' '); }
+  function parNom(nom) { var n = memeNom(nom); return dc().articles.filter(function (a) { return memeNom(a.nom) === n; })[0]; }
+  function rayonDe(nom) { var n = sansAccent(String(nom).replace(/œ/gi, 'oe')).replace(/s\b/g, ''), r = RAYONS.filter(function (x) { return x[1] && (x[1].test(n) || x[1].test(sansAccent(nom))); })[0]; return r ? r[0] : ''; }
+  function euros(n) { return (+n).toFixed(2).replace('.', ',') + ' €'; }
+  function nombre(t) { var m = /\d+(?:[.,]\d+)?/.exec(String(t || '')); return m ? +m[0].replace(',', '.') : 0; }
+
+  // --- La file d'attente vers Notion ---
+  function lireFile() { var f = {}; try { f = JSON.parse(localStorage.getItem(CLE_FILE_COURSES) || '{}'); } catch (e) {} return { articles: f.articles || {}, prix: f.prix || {} }; }
+  function ecrireFile(f) { localStorage.setItem(CLE_FILE_COURSES, JSON.stringify(f)); }
+  function resteAEnvoyer() { var f = lireFile(); return Object.keys(f.articles).length + Object.keys(f.prix).length; }
+  function mettreEnFile(genre, id, champs) {
+    var f = lireFile(), o = f[genre][id] = f[genre][id] || {}; for (var k in champs) { o[k] = champs[k]; }
+    ecrireFile(f); clearTimeout(minuteurCourses); minuteurCourses = setTimeout(function () { envoyerCourses().catch(function () {}); }, 1500);
+  }
+  function appliquerFile(d) {
+    var f = lireFile();
+    ['articles', 'prix'].forEach(function (g) {
+      Object.keys(f[g]).forEach(function (id) {
+        var x = d[g].filter(function (a) { return idC(a) === id; })[0];
+        if (!x) { if (id.indexOf('n-') !== 0) { return; } x = { id: id, cle: id }; d[g].unshift(x); }
+        for (var k in f[g][id]) { x[k] = f[g][id][k]; }
+      });
+    });
+    return d;
+  }
+  function envoyerCourses() {
+    if (envoiCourses) { return envoiCourses; }
+    if (!resteAEnvoyer() || !localStorage.getItem(CLE_CODE)) { return Promise.resolve(); }
+    var f = lireFile(), lot = { articles: [], prix: [] };
+    ['articles', 'prix'].forEach(function (g) { Object.keys(f[g]).slice(0, 25).forEach(function (id) { lot[g].push({ id: id, champs: f[g][id] }); }); });
+    envoiCourses = appel('courses_envoyer', lot, 15).then(function (r) {
+      var reste = lireFile(), avances = 0, refus = '';
+      ['articles', 'prix'].forEach(function (g) {
+        lot[g].forEach(function (o) {
+          var refuse = r[g].refuses.filter(function (x) { return x.id === o.id; })[0];
+          if (!refuse && r[g].faits.indexOf(o.id) < 0) { return; }
+          avances++; if (refuse) { refus = refuse.raison; delete reste[g][o.id]; return; }
+          var x = reste[g][o.id] || {}; // ce qui a encore changé pendant l'envoi reste à envoyer
+          Object.keys(o.champs).forEach(function (k) { if (x[k] === o.champs[k]) { delete x[k]; } });
+          if (!Object.keys(x).length) { delete reste[g][o.id]; }
+        });
+      });
+      ecrireFile(reste); nbEnvoisCourses++; envoiCourses = null; majEtatCourses();
+      if (refus) { montrerToast('❌ Notion a refusé une ligne : ' + refus); }
+      if (avances && resteAEnvoyer()) { return envoyerCourses(); }
+    }).catch(function (err) { envoiCourses = null; majEtatCourses(); throw err; });
+    majEtatCourses();
+    return envoiCourses;
+  }
+  function chargerCourses(essai) {
+    return envoyerCourses().catch(function (err) { if (err.message === 'script' || err.message === 'code faux') { throw err; } }).then(function () {
+      var n = nbEnvoisCourses;
+      return appel('courses', null, 15).then(function (d) {
+        if (nbEnvoisCourses !== n && !(essai > 1)) { return chargerCourses((essai || 0) + 1); } // un envoi est passé entre-temps : cette lecture est déjà vieille
+        return appliquerFile(d);
+      });
+    });
+  }
+  window.addEventListener('online', function () { envoyerCourses().catch(function () {}); });
+  document.addEventListener('visibilitychange', function () { envoyerCourses().catch(function () {}); });
+
+  // --- Changer, ajouter ---
+  function changerCourse(id, champs) {
+    var d = dc(), a = d.articles.filter(function (x) { return idC(x) === id; })[0]; if (!a) { return; }
+    for (var k in champs) { a[k] = champs[k]; }
+    garderCourses(d); mettreEnFile('articles', id, champs);
+  }
+  function nouvelleCle() { return 'n-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  function creerCourse(champs) {
+    var d = dc(), id = nouvelleCle(), a = { id: id, cle: id, nom: '', etat: 'À acheter', magasin: '', rayon: '', quantite: '', liste: '', ou: '', habituel: false, note: '', lien: '', achats: 0, dernier: '' }, envoi = {};
+    for (var k in champs) { a[k] = champs[k]; envoi[k] = champs[k]; }
+    envoi.etat = a.etat; d.articles.unshift(a); garderCourses(d); mettreEnFile('articles', id, envoi); return a;
+  }
+  function garderPrix(p) {
+    var d = dc(), id = nouvelleCle(), x = { id: id, cle: id }, envoi = {};
+    ['nom', 'magasin', 'prix', 'pour', 'prixUnite', 'unite', 'date', 'source'].forEach(function (k) { x[k] = envoi[k] = p[k] || ''; });
+    d.prix.unshift(x); garderCourses(d); mettreEnFile('prix', id, envoi);
+  }
+  var NOMBRES = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, douze: 12 };
+  // « 2 paquets de pâtes » : quantité « 2 paquets », article « Pâtes »
+  function analyserArticle(t) {
+    var q = '', m = /^(\d+(?:[.,]\d+)?|une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|douze)\s*(?:\s(?=\D)|(?=(?:kg|g|l|cl)\s))(?:(kg|kilos?|grammes?|g|litres?|l|cl|paquets?|boîtes?|boites?|bouteilles?|sacs?|packs?|pots?|rouleaux|rouleau|barquettes?|tranches?|plaquettes?|briques?|tubes?|sachets?|douzaines?|bottes?|filets?)\s+(?:de\s+la\s+|de\s+|d['’]\s*|du\s+|des\s+)?)?(.+)$/i.exec(t);
+    if (m) { var n = NOMBRES[m[1].toLowerCase()] || m[1]; q = m[2] ? n + ' ' + m[2] : (/^une?$/i.test(m[1]) ? '' : String(n)); t = m[3]; }
+    t = t.replace(/^(?:du|des|de la|de l['’]|le|la|les|l['’])\s*(?=\S)/i, function (x) { return /\s$|['’]$/.test(x) ? '' : x; }).trim();
+    return { nom: t.charAt(0).toUpperCase() + t.slice(1), quantite: q };
+  }
+  function decouperArticles(t, dicte) {
+    t = String(t || ''); if (dicte) { t = t.replace(/\s+(?:virgule|et puis|puis|et)\s+/gi, ', '); }
+    return t.split(/,(?!\d)|[\n;•]/).map(function (x) { return x.replace(/^[\s\-–*·☐☑✅✓▢□]*(?:\[[ x]?\])?\s*/i, '').replace(/[\s.]+$/, '').trim(); }).filter(Boolean);
+  }
+  function ajouterArticles(morceaux, magasin, liste, etat) {
+    var mis = 0, deja = 0;
+    morceaux.forEach(function (m) {
+      var x = analyserArticle(m); if (!x.nom) { return; }
+      var a = parNom(x.nom), ch = { etat: etat || 'À acheter' };
+      if (magasin) { ch.magasin = magasin; } if (liste) { ch.liste = liste; } if (x.quantite) { ch.quantite = x.quantite; }
+      if (a) { if (a.etat === 'À acheter' && !liste && !x.quantite) { deja++; } else { mis++; } changerCourse(idC(a), ch); return; }
+      ch.nom = x.nom; ch.rayon = rayonDe(x.nom); creerCourse(ch); mis++;
+    });
+    return { mis: mis, deja: deja };
+  }
+  function direAjout(r) { montrerToast(r.mis ? '🛒 ' + r.mis + (r.mis > 1 ? ' articles ajoutés' : ' article ajouté') + (r.deja ? ', ' + r.deja + ' déjà dans la liste' : '') : r.deja ? 'Déjà dans la liste' : 'Rien à ajouter'); }
+
+  // --- Où ça se trouve : une ligne par magasin ; et l'ordre des rayons, appris en cochant ---
+  function lignesOu(a) { return String(a.ou || '').split('\n').map(function (l) { var i = l.indexOf(' : '); return i < 0 ? ['', l.trim()] : [l.slice(0, i).trim(), l.slice(i + 3).trim()]; }).filter(function (l) { return l[1]; }); }
+  function ouDans(a, mag) { var l = lignesOu(a), x = l.filter(function (y) { return y[0] === mag; })[0] || l.filter(function (y) { return !y[0]; })[0]; return x ? x[1] : ''; }
+  function ecrireOu(a, mag, endroit) {
+    var l = lignesOu(a).filter(function (y) { return y[0] !== mag && (y[0] || mag); }); if (endroit) { l.push([mag, endroit]); }
+    return l.map(function (y) { return y[0] ? y[0] + ' : ' + y[1] : y[1]; }).join('\n');
+  }
+  function ordresAppris() { try { return JSON.parse(localStorage.getItem('nev:courses:rayons') || '{}'); } catch (e) { return {}; } }
+  function ordreDe(mag) { return (ordresAppris()[mag] || {}).ordre || ORDRE_RAYONS; }
+  function apprendreRayon(mag, rayon) {
+    if (!mag || !rayon) { return; }
+    var tout = ordresAppris(), o = tout[mag] || { ordre: ORDRE_RAYONS.slice() }, l = o.ordre; if (l.indexOf(rayon) < 0) { l.push(rayon); }
+    if (o.dernier && o.dernier !== rayon && Date.now() - o.quand < 7200000 && l.indexOf(rayon) < l.indexOf(o.dernier)) { l.splice(l.indexOf(rayon), 1); l.splice(l.indexOf(o.dernier) + 1, 0, rayon); }
+    o.dernier = rayon; o.quand = Date.now(); tout[mag] = o; localStorage.setItem('nev:courses:rayons', JSON.stringify(tout));
+  }
+
+  // --- Prix : cher, dans la moyenne, moins cher ailleurs ---
+  function aLUnite(prix, pour) {
+    pour = String(pour || '').trim(); if (/^(?:le |au |1 )?(?:kg|kilo|litre|l)$/i.test(pour)) { pour = '1 ' + pour.replace(/^(?:le |au |1 )/i, ''); }
+    var m = /(?:(\d+)\s*[x×]\s*)?(\d+(?:[.,]\d+)?)\s*(kg|kilos?|grammes?|g|litres?|l|cl|ml)(?![a-z])/i.exec(pour); if (!m) { return null; }
+    var u = m[3].toLowerCase(), n = (+(m[1] || 1)) * (+m[2].replace(',', '.')), k = /^g/.test(u) || u === 'ml' ? 0.001 : u === 'cl' ? 0.01 : 1;
+    return n ? { prixUnite: Math.round(prix / (n * k) * 100) / 100, unite: /^(k|g)/.test(u) ? 'kg' : 'L' } : null;
+  }
+  function completerPrix(p) { var u = aLUnite(p.prix, p.pour); if (u) { p.prixUnite = u.prixUnite; p.unite = u.unite; } return p; }
+  function prixDe(nom) { var n = memeNom(nom); return dc().prix.filter(function (p) { return p.prix && memeNom(p.nom) === n; }).sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); }); }
+  function textePrix(p) { return euros(p.prix) + (p.pour ? ' (' + p.pour + ')' : '') + (p.prixUnite ? ', soit ' + euros(p.prixUnite) + ' / ' + p.unite : ''); }
+  function avisPrix(p) {
+    if (!p.nom || !(p.prix > 0)) { return null; }
+    var enUnite = !!p.prixUnite, v = enUnite ? p.prixUnite : p.prix, l = prixDe(p.nom).filter(function (x) { return enUnite ? x.prixUnite && x.unite === p.unite : !x.prixUnite && memeNom(x.pour) === memeNom(p.pour); });
+    var lire = function (x) { return enUnite ? x.prixUnite : x.prix; };
+    if (!l.length) { return { ic: '🆕', court: 'premier prix', texte: prixDe(p.nom).length ? 'Pas comparable aux prix déjà notés (poids ou paquet différent).' : 'Premier prix noté pour cet article : je pourrai comparer la prochaine fois.' }; }
+    var t = l.map(lire).sort(function (a, b) { return a - b; }), n = t.length, milieu = n % 2 ? t[(n - 1) / 2] : (t[n / 2 - 1] + t[n / 2]) / 2, r = v / milieu;
+    var a = r >= 1.8 ? ['🔴', 'très cher', 'Très cher : ' + r.toFixed(1).replace('.', ',') + ' fois le prix habituel'] : r > 1.15 ? ['🟠', 'cher', 'Cher : ' + Math.round((r - 1) * 100) + ' % de plus que d\'habitude'] : r < 0.87 ? ['🟢', 'bon prix', 'Bon prix : ' + Math.round((1 - r) * 100) + ' % de moins que d\'habitude'] : ['⚪', 'normal', 'Dans la moyenne'];
+    var vus = {}, mieux = null; // dernier prix connu dans chaque magasin
+    l.forEach(function (x) { var m = x.magasin || ''; if (vus[m]) { return; } vus[m] = 1; if (m && m !== p.magasin && lire(x) < v * 0.95 && (!mieux || lire(x) < lire(mieux))) { mieux = x; } });
+    return { ic: a[0], court: a[1], texte: a[2] + ' (' + euros(milieu) + (enUnite ? ' / ' + p.unite : '') + ', sur ' + n + ' prix).' + (mieux ? ' Moins cher : ' + mieux.magasin + ', ' + euros(lire(mieux)) + (enUnite ? ' / ' + p.unite : '') + (mieux.date ? ' le ' + dateCourte(mieux.date).replace(/\.$/, '') : '') + '.' : '') };
+  }
+
+  // --- La page ---
+  function magasinDe(nom) { return dc().magasins.filter(function (m) { return m.nom === nom; })[0]; }
+  function nomsMagasins(d) {
+    var l = d.magasins.map(function (m) { return m.nom; });
+    d.articles.forEach(function (a) { if (a.magasin && l.indexOf(a.magasin) < 0) { l.push(a.magasin); } }); return l;
+  }
+  function nomsListes() {
+    var l = []; try { l = JSON.parse(localStorage.getItem('nev:courses:listes') || '[]'); } catch (e) {}
+    dc().articles.forEach(function (a) { if (a.liste && l.indexOf(a.liste) < 0) { l.push(a.liste); } }); return l;
+  }
+  function garderListes(l) { localStorage.setItem('nev:courses:listes', JSON.stringify(l)); }
+  function bouton(z, nom, agir, classe) { var b = el('button', classe || 'bouton-ligne', nom); b.type = 'button'; b.addEventListener('click', function () { agir(b); }); z.appendChild(b); return b; }
+  function majEtatCourses() {
+    var z = document.getElementById('etatCourses'); if (!z) { return; } var n = resteAEnvoyer();
+    z.textContent = !n ? '' : envoiCourses ? 'Enregistrement…' : '📥 ' + n + (n > 1 ? ' changements gardés' : ' changement gardé') + ' sur cet appareil, envoi automatique dès que possible';
+  }
+  function dessinerCourses(d) {
+    var noms = nomsMagasins(d); if (filtreCourses !== 'Tout' && noms.indexOf(filtreCourses) < 0 && d.magasins.length) { filtreCourses = 'Tout'; }
+    var mag = filtreCourses === 'Tout' ? '' : filtreCourses;
+    var r = el('div', 'vues');
+    ['Tout'].concat(noms).forEach(function (n) {
+      var nb = d.articles.filter(function (a) { return a.etat === 'À acheter' && (n === 'Tout' || a.magasin === n); }).length;
+      var b = bouton(r, n + (nb ? ' (' + nb + ')' : ''), function () { filtreCourses = n; localStorage.setItem('nev:courses:filtre', n); var x = r.scrollLeft; redessiner(); vueCorps.querySelector('.vues').scrollLeft = x; }, n === filtreCourses ? 'actif' : ' ');
+      b.dataset.magasin = n;
+    });
+    vueCorps.appendChild(r);
+    var f = el('form', 'ajout-course'), champ = el('input', 'champ'); champ.placeholder = 'sopalin, carottes, vis…'; champ.setAttribute('aria-label', 'Articles à ajouter'); champ.autocomplete = 'off'; champ.enterKeyHint = 'done';
+    champ.value = saisieCourses; champ.addEventListener('input', function () { saisieCourses = champ.value; frappeCourses = Date.now(); majAjout(); });
+    var dicter = el('button', 'jouer', recoCourses ? '⏺' : '🎙️'), ok = el('button', 'jouer plein', '➕'); dicter.type = 'button'; dicter.id = 'dicterCourses'; dicter.setAttribute('aria-label', 'Dicter des articles'); ok.type = 'submit'; ok.setAttribute('aria-label', 'Ajouter à la liste');
+    if (recoCourses) { dicter.classList.add('ecoute'); }
+    function majAjout() { ok.hidden = !saisieCourses.trim(); }
+    f.appendChild(champ); f.appendChild(dicter); f.appendChild(ok); vueCorps.appendChild(f); majAjout();
+    dicter.addEventListener('click', dicterCourses);
+    f.addEventListener('submit', function (e) {
+      e.preventDefault(); arreterDicteeCourses(); if (!saisieCourses.trim()) { return; }
+      var x = ajouterArticles(decouperArticles(saisieCourses), mag); saisieCourses = ''; frappeCourses = Date.now(); redessiner(); direAjout(x);
+    });
+    if (Date.now() - frappeCourses < 4000 && !recoCourses) { champ.focus({ preventScroll: true }); champ.setSelectionRange(champ.value.length, champ.value.length); }
+    vueCorps.appendChild(el('div', 'petit', recoCourses ? 'Parle : une petite pause entre chaque article, puis ➕.' : '')).id = 'aideCourses';
+    vueCorps.appendChild(el('div', 'petit')).id = 'etatCourses'; majEtatCourses();
+
+    var info = magasinDe(mag), liste = d.articles.filter(function (a) { return a.etat === 'À acheter' && (!mag || a.magasin === mag); });
+    if (mag && liste.length && !(info && info.type === 'Internet')) { vueCorps.appendChild(el('div', 'encart sac', '👜 Pense à prendre ton sac de courses')); }
+    if (info && info.infos) { vueCorps.appendChild(el('div', 'petit', info.infos)); }
+    if (!liste.length) { vueCorps.appendChild(el('p', '', mag ? 'Rien à prendre ici pour l\'instant.' : 'Ta liste est vide. Écris ou dicte ce qu\'il te faut.')); }
+    var groupes = {}, ordre = mag ? ordreDe(mag) : noms;
+    liste.forEach(function (a) { var k = (mag ? a.rayon : a.magasin) || ''; (groupes[k] = groupes[k] || []).push(a); });
+    var rang = function (k) { var i = ordre.indexOf(k); return !k ? 999 : i < 0 ? 998 : i; };
+    Object.keys(groupes).sort(function (a, b) { return rang(a) - rang(b); }).forEach(function (k) {
+      vueCorps.appendChild(el('div', 'groupe', k || (mag ? 'Rayon à préciser' : 'Magasin à choisir')));
+      groupes[k].sort(function (a, b) { return (rangRayon(a) - rangRayon(b)) || String(a.nom).localeCompare(String(b.nom), 'fr'); }).forEach(function (a) { vueCorps.appendChild(ligneCourse(a, mag)); });
+    });
+    function rangRayon(a) { var i = ordreDe(a.magasin).indexOf(a.rayon); return i < 0 ? 99 : i; }
+    if (mag) {
+      var ailleurs = d.articles.filter(function (a) { return a.etat === 'À acheter' && !a.magasin; });
+      if (ailleurs.length) { pliant('sans', '❓ Magasin à choisir (' + ailleurs.length + ')', function (z) { ailleurs.forEach(function (a) { z.appendChild(ligneCourse(a, mag)); }); }); }
+    }
+    var pris = d.articles.filter(function (a) { return a.etat === 'Acheté' && (!mag || a.magasin === mag || !a.magasin); });
+    if (pris.length) {
+      vueCorps.appendChild(el('div', 'groupe', '✓ Dans le sac (' + pris.length + ')')); pris.forEach(function (a) { vueCorps.appendChild(ligneCourse(a, mag)); });
+      bouton(vueCorps, '🧹 J\'ai fini, vider les ' + pris.length + ' cochés', function () { viderPris(pris); });
+    }
+    var outils = el('div', 'puces outils-courses'); vueCorps.appendChild(outils);
+    bouton(outils, '⭐ Habituels', ouvrirHabituels, ' '); bouton(outils, '📷 Prix', function () { ouvrirPrix({ magasin: mag }); }, ' '); bouton(outils, '🧾 Ticket', ouvrirTicket, ' ');
+    bouton(outils, '📤 Envoyer', function () { ouvrirEnvoi(mag, ''); }, ' '); bouton(outils, '📥 Importer', function () { ouvrirImport(mag, ''); }, ' '); bouton(outils, '🚗 Commander en ligne', ouvrirCommande, ' ');
+
+    var jour = d.articles.filter(function (a) { return a.etat === 'Un jour'; });
+    pliant('jour', '🕰️ Un jour, pas pressé (' + jour.length + ')', function (z) {
+      if (!jour.length) { z.appendChild(el('p', 'petit', 'Pour y mettre un article : ouvre-le et choisis « Un jour ».')); }
+      jour.forEach(function (a) { z.appendChild(ligneCourse(a, '')); });
+      bouton(z, '➕ Ajouter ici', function () { ouvrirImport('', '', 'Un jour'); });
+    });
+    nomsListes().forEach(function (n) {
+      var l = d.articles.filter(function (a) { return a.liste === n && (a.etat === 'À acheter' || a.etat === 'Acheté'); });
+      pliant('l:' + n, '🎉 ' + n + ' (' + l.filter(function (a) { return a.etat === 'À acheter'; }).length + ')', function (z) {
+        l.forEach(function (a) { z.appendChild(ligneCourse(a, '')); });
+        bouton(z, '➕ Ajouter à cette liste', function () { ouvrirImport('', n); });
+        if (l.length) { bouton(z, '📤 Envoyer cette liste', function () { ouvrirEnvoi('', n); }); }
+        else { bouton(z, '🗑️ Enlever cette liste vide', function () { garderListes(nomsListes().filter(function (x) { return x !== n; })); redessiner(); }); }
+      });
+    });
+    bouton(vueCorps, '🎉 Nouvelle liste (soirée, vacances…)', function () {
+      var n = (window.prompt('Nom de la liste :') || '').trim().slice(0, 60); if (!n) { return; }
+      if (nomsListes().indexOf(n) < 0) { garderListes(nomsListes().concat([n])); } pliCourses['l:' + n] = true; redessiner();
+    }).style.marginTop = '14px';
+  }
+  function pliant(cle, titre, remplir) {
+    var t = el('details'); t.open = !!pliCourses[cle]; t.addEventListener('toggle', function () { pliCourses[cle] = t.open; });
+    t.appendChild(el('summary', '', titre)); remplir(t); vueCorps.appendChild(t);
+  }
+  function ligneCourse(a, mag) {
+    var id = idC(a), pris = a.etat === 'Acheté', li = el('div', 'item' + (pris ? ' fait' : '')), c = el('button', 'rond-coche', pris ? '✓' : ''), q = el('div', 'quoi');
+    c.type = 'button'; c.setAttribute('aria-label', (pris ? 'Remettre ' : 'Cocher ') + a.nom);
+    q.appendChild(el('div', 'titre', a.nom + (a.quantite ? ' · ' + a.quantite : '')));
+    var p = prixDe(a.nom)[0], meta = [ouDans(a, mag || a.magasin) ? '📍 ' + ouDans(a, mag || a.magasin) : '', a.liste ? '🎉 ' + a.liste : '', a.note, p ? 'payé ' + euros(p.prix) + ' la dernière fois' : ''].filter(Boolean).join(' · ');
+    if (meta) { q.appendChild(el('div', 'meta', meta)); }
+    rendreOuvrable(q, function () { ouvrirCourse(id); }); li.appendChild(c); li.appendChild(q);
+    c.addEventListener('click', function () {
+      if (li.dataset.change) { return; } li.dataset.change = '1';
+      if (a.etat === 'Un jour') { changerCourse(id, { etat: 'À acheter' }); montrerToast('🛒 Dans ta liste'); redessiner(); return; }
+      li.classList.toggle('fait', !pris); c.textContent = pris ? '' : '✓';
+      changerCourse(id, { etat: pris ? 'À acheter' : 'Acheté' }); if (!pris) { apprendreRayon(mag || a.magasin, a.rayon); }
+      setTimeout(function () { if (vueActuelle === 'courses' && !pileFiches.length) { redessiner(); } }, 500);
+    });
+    if (a.etat === 'Un jour') { c.textContent = '🛒'; c.setAttribute('aria-label', 'Mettre ' + a.nom + ' dans la liste'); }
+    if (lienSur(a.lien)) { var v = versLe('🔗', a.lien, 'jouer'); v.setAttribute('aria-label', 'Ouvrir le lien de ' + a.nom); li.appendChild(v); }
+    return li;
+  }
+  function acheteLe(a, jour) { return a.dernier === jour ? {} : { achats: (+a.achats || 0) + 1, dernier: jour }; }
+  function viderPris(pris) {
+    var avant = pris.map(function (a) { return { id: idC(a), ch: { etat: a.etat, quantite: a.quantite, liste: a.liste, achats: +a.achats || 0, dernier: a.dernier || '' } }; });
+    pris.forEach(function (a) { var ch = acheteLe(a, isoLocal(new Date())); ch.etat = 'Au repos'; ch.quantite = ''; ch.liste = ''; changerCourse(idC(a), ch); });
+    redessiner(); montrerToast('🧹 Liste vidée', function () { avant.forEach(function (x) { changerCourse(x.id, x.ch); }); redessiner(); });
+  }
+
+  // --- Dictée : chaque pause sépare deux articles ---
+  function arreterDicteeCourses() { if (recoCourses) { var r = recoCourses; recoCourses = null; r.onresult = r.onend = r.onerror = null; try { r.abort(); } catch (e) {} } }
+  function dicterCourses() {
+    if (recoCourses) { arreterDicteeCourses(); redessiner(); return; }
+    if (!Reco) { montrerToast('Dictée indisponible ici : utilise le micro du clavier.'); return; }
+    var debut = saisieCourses.trim().replace(/,$/, '');
+    recoCourses = new Reco(); recoCourses.lang = 'fr-FR'; recoCourses.continuous = true; recoCourses.interimResults = true;
+    recoCourses.onresult = function (ev) {
+      var l = [], i; for (i = 0; i < ev.results.length; i++) {
+        var t = ev.results[i][0].transcript.trim(), n = l.length; if (!t) { continue; }
+        // Sur Android, un résultat peut reprendre le précédent en plus long : on garde le plus long
+        if (n && t.toLowerCase().indexOf(l[n - 1].toLowerCase()) === 0) { l[n - 1] = t; } else { l.push(t); }
+      }
+      saisieCourses = (debut ? [debut] : []).concat(l.map(function (t) { return decouperArticles(t, true).join(', '); })).filter(Boolean).join(', ');
+      var c = vueCorps.querySelector('.ajout-course input'), ok = vueCorps.querySelector('.ajout-course .plein'); if (c) { c.value = saisieCourses; ok.hidden = !saisieCourses; }
+    };
+    recoCourses.onerror = function (ev) { if (ev.error !== 'no-speech' && ev.error !== 'aborted') { montrerToast(ev.error === 'network' ? 'Pas de réseau pour la dictée : écris ton article.' : 'Micro refusé : autorise-le.'); } };
+    recoCourses.onend = function () { recoCourses = null; if (vueActuelle === 'courses' && !pileFiches.length) { redessiner(); } };
+    try { recoCourses.start(); } catch (e) { recoCourses = null; } redessiner();
+  }
+
+  // --- Fiches ---
+  function saisieFiche(z, etiquette, valeur, invite, type) {
+    z.appendChild(el('span', 'etiquette', etiquette)); var t = el('input', 'champ'); t.type = type || 'text'; t.value = valeur || ''; t.placeholder = invite || ''; t.setAttribute('aria-label', etiquette); z.appendChild(t); return t;
+  }
+  function choixMagasin(z, actuel, choisir, vide) {
+    puces(z, nomsMagasins(dc()).map(function (n) { return [n, n]; }).concat([['', vide || 'Aucun en particulier'], ['+', '➕ Autre']]), function (v) { return v === (actuel || ''); }, function (v) {
+      if (v === '+') { v = (window.prompt('Nom du magasin :') || '').trim().slice(0, 60); if (!v) { return; } } choisir(v);
+    });
+  }
+  function ouvrirCourse(id) { ouvrirFiche('🛒 Article', function (z) { dessinerFicheCourse(z, id); }); }
+  function dessinerFicheCourse(z, id) {
+    var a = trouverCourse(id); if (!a) { z.appendChild(el('p', '', 'Cet article n\'est plus dans la liste.')); return; }
+    var champs = [];
+    function sauver() {
+      a = trouverCourse(id) || a; var ch = {}, n = 0;
+      champs.forEach(function (x) {
+        var v = x[1].value.trim(), vieux = x[0] === 'ou' ? ouDans(a, a.magasin) : String(a[x[0]] || ''); if (v === vieux || (x[0] === 'nom' && !v)) { return; }
+        if (x[0] === 'lien' && v && !lienSur(v)) { montrerToast('Ce lien doit commencer par https://'); return; }
+        ch[x[0]] = x[0] === 'ou' ? ecrireOu(a, a.magasin, v) : v; n++;
+      });
+      if (n) { changerCourse(id, ch); }
+    }
+    enregistrerFiche = sauver;
+    function refaire(ch) { sauver(); changerCourse(id, ch); enregistrerFiche = null; var h = zoneFiche.scrollTop; montrerFiche(); zoneFiche.scrollTop = h; }
+    function saisie(cle, etiquette, valeur, invite, type) { var t = saisieFiche(z, etiquette, valeur, invite, type); t.addEventListener('change', sauver); champs.push([cle, t]); return t; }
+    saisie('nom', 'Article', a.nom, 'Nom de l\'article').classList.add('titre-fiche');
+    saisie('quantite', 'Quantité', a.quantite, 'Exemple : 2 paquets');
+    sousTitre(z, 'Dans quelle liste');
+    puces(z, [['À acheter', '🛒 À acheter'], ['Un jour', '🕰️ Un jour'], ['Au repos', '💤 Pas besoin']], function (v) { return a.etat === v; }, function (v) { refaire({ etat: v }); });
+    puces(z, [['h', '⭐ Je l\'achète souvent']], function () { return !!a.habituel; }, function () { refaire({ habituel: !a.habituel }); }); z.lastChild.style.marginTop = '8px';
+    sousTitre(z, 'Magasin'); choixMagasin(z, a.magasin, function (v) { refaire({ magasin: v }); });
+    saisie('ou', a.magasin ? 'Où ça se trouve (' + a.magasin + ')' : 'Où ça se trouve', ouDans(a, a.magasin), 'Exemple : allée 6, en bas');
+    sousTitre(z, 'Rayon'); puces(z, ORDRE_RAYONS.map(function (r) { return [r, r]; }), function (v) { return a.rayon === v; }, function (v) { refaire({ rayon: a.rayon === v ? '' : v }); });
+    if (nomsListes().length) { sousTitre(z, 'Pour quel événement'); puces(z, nomsListes().map(function (n) { return [n, '🎉 ' + n]; }), function (v) { return a.liste === v; }, function (v) { refaire(a.liste === v ? { liste: '' } : { liste: v, etat: a.etat === 'Acheté' ? a.etat : 'À acheter' }); }); }
+    sousTitre(z, 'Prix');
+    var l = prixDe(a.nom); if (!l.length) { z.appendChild(el('div', 'petit', 'Aucun prix noté pour l\'instant.')); }
+    l.slice(0, 6).forEach(function (p) { z.appendChild(el('div', 'ligne-sante', textePrix(p) + ' · ' + [p.magasin, p.date ? dateCourte(p.date) : ''].filter(Boolean).join(', '))); });
+    bouton(z, '💶 Noter un prix', function () { sauver(); ouvrirPrix({ nom: trouverCourse(id).nom, magasin: a.magasin }); });
+    saisie('note', 'Note', a.note, 'Exemple : sans marque, bio'); saisie('lien', 'Lien pour commander', a.lien, 'https://', 'url');
+    if (a.achats) { z.appendChild(el('p', 'petit', 'Acheté ' + a.achats + ' fois' + (a.dernier ? ', la dernière fois ' + dateCourte(a.dernier) : '') + '.')); }
+    bouton(z, '🗑️ Oublier cet article', function (b) { if (!b.dataset.sur) { b.dataset.sur = '1'; b.textContent = 'Appuie encore une fois pour l\'oublier'; return; } enregistrerFiche = null; oublierCourse(id); history.back(); });
+  }
+  function oublierCourse(id) { changerCourse(id, { etat: 'Oublié' }); var d = dc(); d.articles = d.articles.filter(function (a) { return idC(a) !== id; }); garderCourses(d); montrerToast('🗑️ Oublié'); }
+
+  function ouvrirHabituels() {
+    ouvrirFiche('⭐ Mes articles habituels', function (z) {
+      var ch = saisieFiche(z, 'Chercher dans tous mes articles', '', '🔎 lait, piles…', 'search'), zone = el('div'); z.appendChild(zone);
+      function lister() {
+        var q = memeNom(ch.value), l = dc().articles.filter(function (a) { return q ? memeNom(a.nom).indexOf(q) >= 0 : a.habituel || +a.achats >= 2; }).sort(function (a, b) { return (b.habituel ? 1 : 0) - (a.habituel ? 1 : 0) || (+b.achats || 0) - (+a.achats || 0) || String(a.nom).localeCompare(String(b.nom), 'fr'); });
+        zone.innerHTML = ''; if (!l.length) { zone.appendChild(el('p', 'petit', q ? 'Aucun article à ce nom.' : 'Rien pour l\'instant. Un article arrive ici tout seul au bout de 2 achats, ou quand tu appuies sur « Je l\'achète souvent » dans sa fiche.')); }
+        l.slice(0, 80).forEach(function (a) {
+          var mis = a.etat === 'À acheter', li = el('div', 'chanson'), t = el('div', 'quoi'); t.appendChild(el('div', 'titre', (a.habituel ? '⭐ ' : '') + a.nom));
+          t.appendChild(el('div', 'meta', [a.magasin, a.dernier ? 'dernier achat ' + dateCourte(a.dernier) : ''].filter(Boolean).join(' · '))); li.appendChild(t);
+          bouton(li, mis ? '✓' : '➕', function () { changerCourse(idC(a), { etat: mis ? 'Au repos' : 'À acheter' }); lister(); }, 'jouer' + (mis ? ' plein' : '')).setAttribute('aria-label', (mis ? 'Enlever ' : 'Ajouter ') + a.nom); zone.appendChild(li);
+        });
+      }
+      ch.addEventListener('input', lister); lister();
+    });
+  }
+
+  function texteListe(mag, liste) {
+    var d = dc(), l = d.articles.filter(function (a) { return a.etat === 'À acheter' && (!mag || a.magasin === mag) && (!liste || a.liste === liste); }), g = {};
+    l.forEach(function (a) { (g[a.magasin || ''] = g[a.magasin || ''] || []).push(a); });
+    function lignes(x) { return x.map(function (a) { return '- ' + a.nom + (a.quantite ? ' (' + a.quantite + ')' : ''); }).join('\n'); }
+    if (!l.length) { return ''; }
+    if (mag || liste) { return '🛒 ' + (liste || mag) + ' :\n' + lignes(l); }
+    return '🛒 Courses :\n' + nomsMagasins(d).concat(['']).filter(function (k) { return g[k]; }).map(function (k) { return '\n' + (k || 'N\'importe où') + ' :\n' + lignes(g[k]); }).join('\n');
+  }
+  function copierTexte(t) { return navigator.clipboard.writeText(t).then(function () { montrerToast('📋 Copié'); }, function () { montrerToast('Copie refusée par Chrome : appuie longtemps sur le texte pour le copier.'); }); }
+  function ouvrirEnvoi(mag, liste) {
+    ouvrirFiche('📤 Envoyer une liste', function (z) {
+      var t = texteListe(mag, liste); if (!t) { z.appendChild(el('p', '', 'Cette liste est vide.')); return; }
+      var c = el('textarea', 'champ'); c.rows = Math.min(14, t.split('\n').length + 1); c.value = t; c.setAttribute('aria-label', 'Texte à envoyer'); z.appendChild(c);
+      if (navigator.share) { bouton(z, '📤 Envoyer (WhatsApp, SMS, mail…)', function () { navigator.share({ text: c.value }).catch(function () {}); }, 'principal'); }
+      bouton(z, '📋 Copier', function () { copierTexte(c.value); });
+    });
+  }
+  function ouvrirImport(mag, liste, etat) {
+    ouvrirFiche(etat ? '🕰️ Ajouter à « Un jour »' : liste ? '🎉 Ajouter à « ' + liste + ' »' : '📥 Importer une liste', function (z) {
+      z.appendChild(el('p', 'petit', liste || etat ? 'Un article par ligne, ou séparés par des virgules.' : 'Colle ici la liste reçue par WhatsApp ou SMS : un article par ligne, ou séparés par des virgules.'));
+      var c = el('textarea', 'champ'); c.rows = 7; c.setAttribute('aria-label', 'Articles'); z.appendChild(c);
+      sousTitre(z, 'Pour quel magasin'); var zone = el('div'); z.appendChild(zone);
+      (function choix() { zone.innerHTML = ''; choixMagasin(zone, mag, function (v) { mag = v; choix(); }, 'Je verrai plus tard'); })();
+      bouton(z, 'Ajouter', function () {
+        var l = decouperArticles(c.value).filter(function (x) { return !/:$/.test(x) && !/^🛒/.test(x); }).map(function (x) { var m = /^(.+?)\s*\(([^)]+)\)$/.exec(x); return m && /^\d/.test(m[2]) ? m[2] + (/\s/.test(m[2]) ? ' de ' : ' ') + m[1] : x; });
+        if (!l.length) { c.focus(); return; } var r = ajouterArticles(l, mag, liste, etat); history.back(); direAjout(r);
+      }, 'principal');
+    });
+  }
+  function ouvrirCommande() {
+    ouvrirFiche('🚗 Commander en ligne', function (z) {
+      var l = dc().magasins.filter(function (m) { return lienSur(m.lien) && texteListe(m.nom); });
+      z.appendChild(el('p', 'petit', 'Pour commander sur le site d\'un magasin au lieu de faire les rayons. Tu vérifies et tu paies toi-même sur son site.'));
+      if (!l.length) { z.appendChild(el('p', '', 'Aucun article à prendre dans un magasin qui a un site de commande.')); }
+      l.forEach(function (m) {
+        sousTitre(z, m.nom); var t = texteListe(m.nom).split('\n').slice(1).join('\n'); z.appendChild(el('div', 'page-notion', t)).style.whiteSpace = 'pre-wrap';
+        bouton(z, '1. 📋 Copier la liste', function () { copierTexte(t.replace(/^- /gm, '')); }); z.appendChild(versLe('2. Ouvrir le site', m.lien, 'bouton-ligne'));
+        z.appendChild(el('p', 'petit', '3. Colle la liste dans l\'assistant ou la recherche du site.'));
+      });
+    });
+  }
+
+  // --- Photo d'une étiquette ou d'un ticket ---
+  function prendrePhoto(appareil, suite) {
+    var i = el('input'); i.type = 'file'; i.accept = 'image/*'; if (appareil) { i.setAttribute('capture', 'environment'); } i.style.display = 'none'; document.body.appendChild(i);
+    i.addEventListener('change', function () { var f = i.files[0]; i.remove(); if (f) { suite(f); } }); i.click();
+  }
+  function lirePhoto(genre, f) {
+    return preparerFichier(f).then(function (x) {
+      if (!/^image\/(jpeg|png|webp)$/.test(x.type)) { throw new Error('photo illisible'); }
+      return appel('courses_photo', { genre: genre, type: x.type, donnees: x.donnees, connus: dc().articles.map(function (a) { return a.nom; }).slice(0, 300) }, 15);
+    });
+  }
+  function sansPhoto(z) { z.appendChild(el('p', 'petit', '📷 La lecture des photos n\'est pas encore branchée. En attendant, écris le prix à la main.')); }
+  function ouvrirPrix(depart) {
+    var p = { nom: depart.nom || '', magasin: depart.magasin || '', prix: '', pour: '', source: 'À la main', date: isoLocal(new Date()) }, etatPhoto = '';
+    ouvrirFiche('💶 C\'est cher ou pas ?', function (z) {
+      if (dc().photo) {
+        bouton(z, etatPhoto === '…' ? '⏳ Je lis l\'étiquette…' : '📷 Photographier l\'étiquette', function () {
+          prendrePhoto(true, function (f) {
+            etatPhoto = '…'; encore();
+            lirePhoto('etiquette', f).then(function (r) {
+              var a = r.articles[0]; etatPhoto = a ? '' : 'Je n\'ai pas réussi à lire le prix. Écris-le ci-dessous.';
+              if (a) { p.nom = depart.nom || a.nom; p.prix = a.prix; p.pour = a.pour; p.prixUnite = a.prixUnite; p.unite = a.unite; p.source = 'Photo'; }
+            }).catch(function (err) { etatPhoto = 'Photo non lue (' + (err.message === 'Failed to fetch' ? 'pas de réseau' : err.message) + '). Écris le prix ci-dessous.'; }).then(encore);
+          });
+        }, 'principal').disabled = etatPhoto === '…';
+        if (etatPhoto && etatPhoto !== '…') { z.appendChild(el('p', 'petit', etatPhoto)); }
+      } else { sansPhoto(z); }
+      var n = saisieFiche(z, 'Article', p.nom, 'Exemple : lait demi-écrémé'), x = saisieFiche(z, 'Prix en euros', p.prix ? String(p.prix).replace('.', ',') : '', 'Exemple : 3,20'), q = saisieFiche(z, 'Pour quelle quantité', p.pour, 'Exemple : 500 g, 6 x 1 L, 1 paquet'); x.inputMode = 'decimal';
+      var listeNoms = el('datalist'); listeNoms.id = 'nomsCourses'; dc().articles.forEach(function (a) { var o = el('option'); o.value = a.nom; listeNoms.appendChild(o); }); z.appendChild(listeNoms); n.setAttribute('list', 'nomsCourses');
+      var avis = el('div', 'encart'); z.appendChild(avis);
+      function maj() {
+        if (p.pour !== q.value.trim()) { p.prixUnite = ''; p.unite = ''; } // le prix au kilo lu sur la photo ne vaut plus
+        p.nom = n.value.trim(); p.prix = nombre(x.value); p.pour = q.value.trim(); completerPrix(p); var v = avisPrix(p);
+        avis.textContent = v ? v.ic + ' ' + v.texte : 'Écris l\'article et son prix : je te dis si c\'est cher.';
+      }
+      [n, x, q].forEach(function (c) { c.addEventListener('input', maj); }); maj();
+      sousTitre(z, 'Dans quel magasin'); choixMagasin(z, p.magasin, function (v) { p.magasin = v; encore(); });
+      bouton(z, 'Garder ce prix', function () {
+        if (!p.nom) { n.focus(); return; } if (!p.prix) { x.focus(); return; }
+        if (!parNom(p.nom)) { creerCourse({ nom: p.nom, etat: 'Au repos', magasin: p.magasin, rayon: rayonDe(p.nom) }); }
+        garderPrix(p); history.back(); montrerToast('💶 Prix gardé');
+      }, 'principal');
+    });
+    function encore() { var f = pileFiches[pileFiches.length - 1]; if (f && f.nom.indexOf('C\'est cher') > 0) { var h = zoneFiche.scrollTop; montrerFiche(); zoneFiche.scrollTop = h; } }
+  }
+  function ouvrirTicket() {
+    var lu = { magasin: filtreCourses === 'Tout' ? '' : filtreCourses, date: isoLocal(new Date()), lignes: [] }, etatTicket = '';
+    function lire(f) {
+      etatTicket = '…'; encore();
+      lirePhoto('ticket', f).then(function (r) {
+        etatTicket = r.articles.length ? '' : 'Je n\'ai lu aucun article. Reprends la photo bien à plat, de près.';
+        if (r.date && r.date <= isoLocal(new Date())) { lu.date = r.date; }
+        if (!lu.magasin && r.magasin) { var m = memeNom(r.magasin).split(' ')[0], c = nomsMagasins(dc()).filter(function (n) { return m.length > 3 && memeNom(n).indexOf(m) >= 0; }); if (c.length === 1) { lu.magasin = c[0]; } }
+        r.articles.forEach(function (a) { a.garder = true; lu.lignes.push(completerPrix(a)); });
+      }).catch(function (err) { etatTicket = 'Photo non lue (' + (err.message === 'Failed to fetch' ? 'pas de réseau' : err.message) + ').'; }).then(encore);
+    }
+    function encore() { var f = pileFiches[pileFiches.length - 1]; if (f && f.nom === '🧾 Ticket de caisse') { var h = zoneFiche.scrollTop; montrerFiche(); zoneFiche.scrollTop = h; } }
+    ouvrirFiche('🧾 Ticket de caisse', function (z) {
+      if (!dc().photo) { sansPhoto(z); bouton(z, '💶 Noter un prix à la main', function () { ouvrirPrix({ magasin: lu.magasin }); }); return; }
+      z.appendChild(el('p', 'petit', lu.lignes.length ? 'Vérifie, corrige un nom ou un prix si besoin, puis garde le tout.' : 'Photographie ton ticket bien à plat. S\'il est long, fais-le en 2 ou 3 photos.'));
+      var occupe = etatTicket === '…'; bouton(z, occupe ? '⏳ Je lis le ticket…' : lu.lignes.length ? '📷 La suite du ticket' : '📷 Photographier le ticket', function () { prendrePhoto(true, lire); }).disabled = occupe;
+      if (!occupe) { bouton(z, '🖼️ Dans mon album', function () { prendrePhoto(false, lire); }); }
+      if (etatTicket && !occupe) { z.appendChild(el('p', '', etatTicket)); }
+      if (!lu.lignes.length) { return; }
+      sousTitre(z, 'Magasin'); choixMagasin(z, lu.magasin, function (v) { lu.magasin = v; encore(); });
+      sousTitre(z, 'Articles du ' + dateCourte(lu.date));
+      lu.lignes.forEach(function (a) {
+        var li = el('div', 'item' + (a.garder ? '' : ' ecarte')), c = el('button', 'rond-coche' + (a.garder ? ' plein' : ''), a.garder ? '✓' : ''), q = el('div', 'quoi'), n = el('input', 'champ'), x = el('input', 'champ prix-ticket'), v = avisPrix({ nom: a.nom, prix: a.prix, pour: a.pour, prixUnite: a.prixUnite, unite: a.unite, magasin: lu.magasin });
+        c.type = 'button'; c.setAttribute('aria-label', 'Garder ' + a.nom); c.addEventListener('click', function () { a.garder = !a.garder; encore(); });
+        n.value = a.nom; n.setAttribute('aria-label', 'Nom'); n.addEventListener('change', function () { a.nom = n.value.trim() || a.nom; encore(); });
+        x.value = String(a.prix).replace('.', ','); x.inputMode = 'decimal'; x.setAttribute('aria-label', 'Prix'); x.addEventListener('change', function () { a.prix = nombre(x.value) || a.prix; a.prixUnite = ''; a.unite = ''; completerPrix(a); encore(); });
+        q.appendChild(n); q.appendChild(el('div', 'meta', [a.pour, v ? v.ic + ' ' + v.court : ''].filter(Boolean).join(' · '))); li.appendChild(c); li.appendChild(q); li.appendChild(x); z.appendChild(li);
+      });
+      var g = lu.lignes.filter(function (a) { return a.garder; });
+      bouton(z, 'Garder ' + (g.length > 1 ? 'ces ' + g.length + ' prix' : 'ce prix'), function () {
+        if (!g.length) { return; }
+        g.forEach(function (a) {
+          garderPrix({ nom: a.nom, magasin: lu.magasin, prix: a.prix, pour: a.pour, prixUnite: a.prixUnite, unite: a.unite, date: lu.date, source: 'Ticket' });
+          var c = parNom(a.nom), ch;
+          if (!c) { creerCourse({ nom: a.nom, etat: 'Au repos', magasin: lu.magasin, rayon: rayonDe(a.nom), achats: 1, dernier: lu.date }); return; }
+          ch = acheteLe(c, lu.date); if (c.etat === 'À acheter' || c.etat === 'Acheté') { ch.etat = 'Au repos'; ch.quantite = ''; ch.liste = ''; }
+          changerCourse(idC(c), ch);
+        });
+        lu.lignes = []; history.back(); montrerToast('🧾 ' + g.length + ' prix gardés, liste mise à jour');
+      }, 'principal');
+    });
+  }
+
   var DESSINS = {
     taches: dessinerTaches, projets: dessinerProjets, idees: dessinerIdees,
     semaine: dessinerSemaine, maintenant: dessinerMaintenant, relances: dessinerRelances, rdv: dessinerRdv,
-    bilans: dessinerBilans, veilles: dessinerVeilles, habitudes: dessinerHabitudes, sante: dessinerSante, sport: dessinerSport, equipe: dessinerEquipe, musique: dessinerMusique, orbit: dessinerOrbit
+    bilans: dessinerBilans, veilles: dessinerVeilles, habitudes: dessinerHabitudes, sante: dessinerSante, sport: dessinerSport, equipe: dessinerEquipe, musique: dessinerMusique, courses: dessinerCourses, orbit: dessinerOrbit
   };
 
   // Pastille des tâches au démarrage (dernière liste connue, puis mise à jour discrète si tout est en place)
@@ -3494,6 +4011,7 @@
   texte.value = localStorage.getItem(CLE_BROUILLON) || '';
   majPieces();
   viderAttente();
+  envoyerCourses().catch(function () {});
   recevoirPartage();
 })();
 </script>
