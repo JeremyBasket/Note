@@ -351,7 +351,7 @@
 <body>
   <div id="bandeau">
     <img src="logo-tsc.png" alt="Terrain Sud Conseil">
-    <h1>Orbit<small id="versionHaut">v5.9 · 28/12</small></h1>
+    <h1>Orbit<small id="versionHaut">v6.0 · 28/12</small></h1>
     <div class="droite"><span class="date" id="date"></span><button id="profil" type="button" aria-label="Profil et réglages"><img src="profil-jg.png" alt="Profil"></button></div>
   </div>
   <div id="milieu">
@@ -377,7 +377,7 @@
     <h2>Autres satellites</h2>
     <div class="grille" id="grillePlus"></div>
     <button class="fermer" type="button" data-fermer>Fermer</button>
-    <div id="version">Orbit v5.9 · 28/12/2026</div>
+    <div id="version">Orbit v6.0 · 28/12/2026</div>
   </div></div>
   <div class="voile" id="voileProfil"><div class="feuille">
     <div class="profil-tete"><img src="profil-jg.png" alt=""><div><h2 style="margin:0">Jérémy</h2><div class="petit">Identification et profil : bientôt</div></div></div>
@@ -1168,10 +1168,10 @@
     { ic: '⚡', nom: 'Trier', ouvre: 'tri' },
     { ic: '🚀', nom: 'Projets', ouvre: 'projets' },
     { ic: '🌙', nom: 'Bilan', ouvre: 'bilan' },
+    { ic: '🎵', nom: 'Musique', ouvre: 'musique' },
     { ic: '⋯', nom: 'Plus', plus: true }
   ];
   var PLUS = [
-    { ic: '🎵', nom: 'Musique', ouvre: 'musique' },
     { ic: '🧭', nom: 'Maintenant', ouvre: 'maintenant' },
     { ic: '💡', nom: 'Idées', ouvre: 'idees' },
     { ic: '🔔', nom: 'Relances', ouvre: 'relances' },
@@ -1857,7 +1857,8 @@
     });
   }
   // ---------- 🛠️ Orbit : les nouveautés, et le bouton pour parler à Claude de l'appli ----------
-  var NOUVEAUTES = [['v5.9 · 28/12', ['🎵 Musique (dans ⋯ Plus) : tes chansons, avec ta version, le karaoké, les reprises, le texte et la partition', '🎤 Entre amis : ta liste de karaoké, prête à envoyer sur la télé depuis YouTube']],
+  var NOUVEAUTES = [['v6.0 · 28/12', ['🎵 Musique est dans les boutons principaux', '▶️ Dans la liste : la version que tu chantes s\'ouvre en un appui', '🎯 Dans la fiche : un bouton pour donner le lien de ta version', '⭐ Nouvelles catégories et listes : presque acquise, je maîtrise, repères, Hecto-Pascal, spectacle…']],
+    ['v5.9 · 28/12', ['🎵 Musique (dans ⋯ Plus) : tes chansons, avec ta version, le karaoké, les reprises, le texte et la partition', '🎤 Entre amis : ta liste de karaoké, prête à envoyer sur la télé depuis YouTube']],
     ['v5.8 · 28/12', ['🗓️ Le bouton Semaine s\'appelle maintenant Planning']],
     ['v5.7 · 28/12', ['🧭 Maintenant : d\'abord les mêmes « à faire absolument » que Matin et Semaine, puis la suite de ta journée', '🪐 Boutons dans ton ordre : Matin, Semaine, Tâches, Trier, Projets, Bilan, Plus']],
     ['v5.6 · 28/12', ['⭐ Tâches : « À faire absolument aujourd\'hui » en haut, la même liste que dans Matin et Semaine', '⏭ Le bouton « reporter » est aussi dans Matin et Semaine']],
@@ -2775,10 +2776,12 @@
   // ---------- 🎵 Musique : mes chansons (base Notion « Chansons », script v11) ----------
   // Les paroles et les partitions ne sont jamais dans Orbit : seulement des liens vers les fichiers de Jérémy ou vers les sites.
   var vueMusique = localStorage.getItem('nev:vueMusique') || 'Tout', rechercheMusique = '', frappeMusique = 0, detailsChanson = '';
-  var VUES_MUSIQUE = [['Tout', '🎵 Tout'], ['Français', '🇫🇷 Français'], ['Anglais', '🇬🇧 Anglais'], ['amis', '🎤 Entre amis'], ['Juste à écouter', '🎧 À écouter']];
-  var ETATS_CHANSON = [['Je travaille', '🎯 Je travaille'], ['Je la chante', '✅ Je la chante'], ['À apprendre', '📥 À apprendre'], ['Juste à écouter', '🎧 Juste à écouter']];
-  var LIENS_CHANSON = [['maVersion', 'Ma version'], ['original', 'Original'], ['paroles', 'Vidéo avec paroles'], ['karaoke', 'Karaoké'], ['reprise1', 'Reprise 1'], ['reprise2', 'Reprise 2'], ['reprise3', 'Reprise 3'],
-    ['texte', 'Texte à imprimer (Drive)'], ['partition', 'Partition à imprimer (Drive)'], ['enregistrements', 'Mon enregistrement (Drive)']];
+  var VUES_MUSIQUE = [['Tout', '🎵 Tout'], ['Français', '🇫🇷 Français'], ['Anglais', '🇬🇧 Anglais'], ['amis', '🎤 Karaoké'], ['Juste à écouter', '🎧 À écouter']];
+  var ETATS_CHANSON = [['Je travaille', '🎯 Je travaille'], ['Presque acquise', '👍 Presque acquise'], ['Je maîtrise', '✅ Je maîtrise'], ['Dans mes projets', '📥 Dans mes projets'], ['En pause', '💤 En pause'], ['Juste à écouter', '🎧 Juste à écouter']];
+  var LISTES_CHANSON = [['Mes repères', '⭐ Mes repères'], ['Hecto-Pascal', '🎸 Hecto-Pascal'], ['Spectacle', '🎭 Spectacle'], ['Groupe', '👥 Groupe']];
+  function dansListe(c, nom) { return Array.isArray(c.listes) && c.listes.indexOf(nom) >= 0; }
+  var LIENS_CHANSON = [['maVersion', 'Ma version'], ['original', 'Original'], ['paroles', 'Avec paroles (lyrics)'], ['karaoke', 'Karaoké'], ['reprise1', 'Reprise 1'], ['reprise2', 'Reprise 2'], ['reprise3', 'Reprise 3'],
+    ['texte', 'Texte à imprimer (Drive)'], ['partition', 'Partition à imprimer (Drive)'], ['enregistrements', 'Mon enregistrement (Drive)'], ['representation', 'Vidéo de ma représentation']];
   function lienSur(u) { return /^https:\/\//i.test(String(u || '')) ? u : ''; }
   function sansAccent(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
   function chercherSur(c, quoi) { return 'https://www.youtube.com/results?search_query=' + encodeURIComponent([c.titre, c.artiste, quoi].filter(Boolean).join(' ')); }
@@ -2787,13 +2790,18 @@
   function chansonsVisibles(d) {
     var q = sansAccent(rechercheMusique.trim());
     return (d.chansons || []).filter(function (c) {
-      if (vueMusique === 'amis' ? !c.amis : vueMusique === 'Juste à écouter' ? c.etat !== vueMusique : vueMusique !== 'Tout' && (c.langue !== vueMusique || c.etat === 'Juste à écouter')) { return false; }
+      var perso = LISTES_CHANSON.some(function (l) { return l[0] === vueMusique; });
+      if (perso ? !dansListe(c, vueMusique) : vueMusique === 'amis' ? !c.amis : vueMusique === 'Juste à écouter' ? c.etat !== vueMusique : vueMusique !== 'Tout' && (c.langue !== vueMusique || c.etat === 'Juste à écouter')) { return false; }
       return !q || sansAccent(c.titre + ' ' + c.artiste).indexOf(q) >= 0;
     }).sort(function (a, b) { return String(a.titre).localeCompare(String(b.titre), 'fr'); });
   }
   function dessinerMusique(d) {
+    // Les listes personnelles n'apparaissent en haut que si elles contiennent une chanson
+    var perso = LISTES_CHANSON.filter(function (l) { return (d.chansons || []).some(function (c) { return dansListe(c, l[0]); }); });
+    var vues = VUES_MUSIQUE.concat(perso);
+    if (!vues.some(function (v) { return v[0] === vueMusique; })) { vueMusique = 'Tout'; }
     var r = el('div', 'vues');
-    VUES_MUSIQUE.forEach(function (v) {
+    vues.forEach(function (v) {
       var b = el('button', v[0] === vueMusique ? 'actif' : '', v[1]); b.type = 'button';
       b.addEventListener('click', function () { vueMusique = v[0]; localStorage.setItem('nev:vueMusique', vueMusique); dessinerListe('musique', donneesVue, ''); });
       r.appendChild(b);
@@ -2811,12 +2819,14 @@
   function listerChansons(zone, d) {
     zone.innerHTML = '';
     var liste = chansonsVisibles(d), amis = vueMusique === 'amis';
-    if (!liste.length) { zone.appendChild(el('p', '', rechercheMusique ? 'Aucune chanson trouvée dans cette liste.' : amis ? 'Ouvre une chanson et appuie sur « Dans ma liste entre amis » pour la voir ici.' : 'Rien dans cette liste pour l\'instant.')); return; }
+    if (!liste.length) { zone.appendChild(el('p', '', rechercheMusique ? 'Aucune chanson trouvée dans cette liste.' : amis ? 'Ouvre une chanson et appuie sur « Karaoké en soirée » pour la voir ici.' : 'Rien dans cette liste pour l\'instant.')); return; }
     // YouTube enchaîne jusqu'à 50 vidéos avec un seul lien, sans créer de playlist dans le compte
     var ids = liste.map(function (c) { return idVideo(amis ? c.karaoke : c.maVersion || c.original); }).filter(String).slice(0, 50);
     if (ids.length > 1) { zone.appendChild(versLe('▶️ Tout enchaîner sur YouTube (' + ids.length + (amis ? ' karaokés)' : ' chansons)'), 'https://www.youtube.com/watch_videos?video_ids=' + ids.join(','), 'principal')); }
-    if (amis) { zone.appendChild(el('p', 'petit', 'Pour la télé de tes amis : appuie sur 🎤, puis sur le bouton « Caster » en haut de la vidéo dans YouTube.')); liste.forEach(function (c) { zone.appendChild(ligneChanson(c)); }); return; }
-    ETATS_CHANSON.concat([['', '❓ À classer']]).forEach(function (e) {
+    if (amis) { zone.appendChild(el('p', 'petit', 'Les chansons que tu fais en soirée karaoké. Pour la télé : appuie sur 🎤, puis sur le bouton « Caster » en haut de la vidéo dans YouTube.')); liste.forEach(function (c) { zone.appendChild(ligneChanson(c)); }); return; }
+    var connus = ETATS_CHANSON.map(function (e) { return e[0]; }), autres = [];
+    liste.forEach(function (c) { if (c.etat && connus.concat(autres).indexOf(c.etat) < 0) { autres.push(c.etat); } });
+    ETATS_CHANSON.concat(autres.map(function (e) { return [e, e]; }), [['', '❓ À classer']]).forEach(function (e) {
       var l = liste.filter(function (c) { return (c.etat || '') === e[0]; }); if (!l.length) { return; }
       zone.appendChild(el('div', 'groupe', e[1] + ' (' + l.length + ')')); l.forEach(function (c) { zone.appendChild(ligneChanson(c)); });
     });
@@ -2824,9 +2834,11 @@
   function ligneChanson(c) {
     var li = el('div', 'chanson'), q = el('div', 'quoi');
     q.appendChild(el('div', 'titre', c.titre || '(sans titre)'));
-    var meta = [c.artiste, c.tonalite ? 'ma tonalité : ' + c.tonalite : ''].filter(Boolean).join(' · ');
+    var meta = [c.artiste, c.version ? '🎯 ' + c.version : '', c.tonalite ? 'ma tonalité : ' + c.tonalite : ''].filter(Boolean).join(' · ');
     if (meta) { q.appendChild(el('div', 'meta', meta)); }
     rendreOuvrable(q, function () { ouvrirChanson(c); }); li.appendChild(q);
+    var v = lienSur(c.maVersion) || lienSur(c.original), ecouter = versLe(v ? '▶️' : '🔎', v || chercherSur(c, ''), 'jouer');
+    ecouter.setAttribute('aria-label', (v ? 'Écouter ' : 'Chercher ') + c.titre + ' sur YouTube'); li.appendChild(ecouter);
     var k = lienSur(c.karaoke), a = versLe(k ? '🎤' : '🔎', k || chercherSur(c, 'karaoké'), 'jouer');
     a.setAttribute('aria-label', k ? 'Karaoké de ' + c.titre : 'Chercher un karaoké de ' + c.titre); li.appendChild(a);
     return li;
@@ -2841,7 +2853,7 @@
   function changerChanson(c, champs) {
     var avant = {}; for (var k in champs) { avant[k] = c[k]; }
     majChanson(c, champs);
-    return appel('chanson_modifier', { id: c.id, champs: champs }, 11).then(function () { montrerToast('💾 Enregistré dans Notion'); })
+    return appel('chanson_modifier', { id: c.id, champs: champs }, 'etat' in champs || 'listes' in champs || 'representation' in champs ? 12 : 11).then(function () { montrerToast('💾 Enregistré dans Notion'); })
       .catch(function (err) { majChanson(c, avant); dire(err); throw err; });
   }
   function dessinerFicheChanson(z, c) {
@@ -2876,9 +2888,11 @@
       else if (recherche) { zone.appendChild(versLe('🔎 Chercher : ' + texteLien, recherche, 'absent')); }
     }
     bouton(g, c.karaoke, '🎤 Karaoké', chercherSur(c, 'karaoké'), 'large');
-    bouton(g, c.maVersion, '🎯 Ma version', '', 'large');
+    bouton(g, c.maVersion, '🎯 La version que je chante', '', 'large');
+    donnerVersion(z, c, refaire);
+    g = el('div', 'liens-chanson'); g.style.marginTop = '8px'; z.appendChild(g);
     bouton(g, c.original, '🎧 Original', chercherSur(c, ''));
-    bouton(g, c.paroles, '💬 Vidéo avec paroles', chercherSur(c, 'paroles lyrics'));
+    bouton(g, c.paroles, '💬 Avec paroles (lyrics)', chercherSur(c, 'paroles lyrics'));
 
     sousTitre(z, 'Imprimer');
     var i = el('div', 'liens-chanson'); z.appendChild(i);
@@ -2886,16 +2900,22 @@
     bouton(i, c.texte, '📄 Texte', lienSur(c.ouTexte) || web + encodeURIComponent(c.titre + ' ' + (c.artiste || '') + ' paroles'));
     bouton(i, c.partition, '🎼 Partition', lienSur(c.ouPartition) || web + encodeURIComponent('partition piano chant ' + c.titre + ' ' + (c.artiste || '')));
 
-    sousTitre(z, 'Reprises');
+    sousTitre(z, 'Reprises (covers, par d\'autres artistes)');
     var p = el('div', 'liens-chanson'), noms = String(c.reprises || '').split(';'); z.appendChild(p);
     [c.reprise1, c.reprise2, c.reprise3].forEach(function (u, n) { bouton(p, u, '▶️ ' + ((noms[n] || '').trim() || 'Reprise ' + (n + 1))); });
     p.appendChild(versLe('🔎 Chercher d\'autres reprises', chercherSur(c, 'cover reprise'), 'absent'));
-    if (lienSur(c.enregistrements)) { sousTitre(z, 'Moi'); var m = el('div', 'liens-chanson'); bouton(m, c.enregistrements, '🎙️ Mon enregistrement'); z.appendChild(m); }
+    if (lienSur(c.enregistrements) || lienSur(c.representation)) {
+      sousTitre(z, 'Moi'); var m = el('div', 'liens-chanson'); z.appendChild(m);
+      bouton(m, c.representation, '🎬 Ma représentation'); bouton(m, c.enregistrements, '🎙️ Mon enregistrement');
+    }
 
     sousTitre(z, 'Où j\'en suis');
     puces(z, ETATS_CHANSON, function (v) { return c.etat === v; }, function (v) { refaire({ etat: v }); });
-    var am = el('div'); am.style.marginTop = '8px'; z.appendChild(am);
-    puces(am, [['oui', (c.amis ? '✓ ' : '') + '🎤 Dans ma liste entre amis']], function () { return !!c.amis; }, function () { refaire({ amis: !c.amis }); });
+    sousTitre(z, 'Dans mes listes');
+    puces(z, [['amis', '🎤 Karaoké en soirée']].concat(LISTES_CHANSON), function (v) { return v === 'amis' ? !!c.amis : dansListe(c, v); }, function (v) {
+      if (v === 'amis') { refaire({ amis: !c.amis }); return; }
+      refaire({ listes: dansListe(c, v) ? c.listes.filter(function (x) { return x !== v; }) : (Array.isArray(c.listes) ? c.listes : []).concat(v) });
+    });
 
     sousTitre(z, 'À travailler (conseils de ma prof)');
     z.appendChild(saisie('travailler', 4, 'Ce que je dois reprendre'));
@@ -2915,9 +2935,31 @@
     if (lienSur(c.acheter)) { lienFiche(z, c.acheter, '🛒 Karaoké à acheter'); }
     if (lienSur(c.url)) { lienFiche(z, c.url, 'Ouvrir dans Notion'); }
   }
+  // Le lien de « ma version » se donne en haut de la fiche, sans ouvrir les détails
+  function donnerVersion(z, c, refaire) {
+    var zone = el('div'), a = lienSur(c.maVersion), b = el('button', 'bouton-ligne', a ? '✏️ Changer ma version' : '➕ Donner la version que je chante');
+    b.type = 'button'; b.style.marginTop = '8px'; zone.appendChild(b); z.appendChild(zone);
+    b.addEventListener('click', function () {
+      zone.innerHTML = '';
+      zone.appendChild(el('span', 'etiquette', 'Dans YouTube : ouvre la bonne vidéo, « Partager », « Copier le lien », puis colle-le ici.'));
+      var t = el('input', 'champ'); t.placeholder = 'Colle le lien ici'; t.setAttribute('aria-label', 'Lien de la version que je chante'); zone.appendChild(t);
+      var ok = el('button', 'principal', 'Enregistrer ma version'); ok.type = 'button'; ok.style.marginTop = '8px'; zone.appendChild(ok);
+      ok.addEventListener('click', function () {
+        var m = /https:\/\/\S+/i.exec(t.value); // un partage peut contenir le titre avant le lien
+        if (!m) { montrerToast('Il manque un lien qui commence par https://'); t.focus(); return; }
+        refaire({ maVersion: m[0] });
+      });
+      if (lienSur(c.original) && c.original !== c.maVersion) {
+        var o = el('button', 'bouton-ligne', '🎧 Je chante l\'original'); o.type = 'button'; o.style.marginTop = '8px'; zone.appendChild(o);
+        o.addEventListener('click', function () { refaire({ maVersion: c.original }); });
+      }
+      lienFiche(zone, chercherSur(c, ''), '🔎 Chercher sur YouTube');
+      t.focus();
+    });
+  }
   function ajouterChanson() {
     ouvrirFiche('➕ Nouvelle chanson', function (z) {
-      var langue = 'Français', etat = 'À apprendre';
+      var langue = 'Français', etat = 'Dans mes projets';
       var t = el('input', 'champ'), a = el('input', 'champ');
       t.placeholder = 'Titre'; a.placeholder = 'Artiste'; t.setAttribute('aria-label', 'Titre'); a.setAttribute('aria-label', 'Artiste'); a.style.marginTop = '8px';
       z.appendChild(t); z.appendChild(a);
@@ -2931,7 +2973,7 @@
       ok.addEventListener('click', function () {
         var titre = t.value.trim(); if (!titre) { t.focus(); return; }
         ok.disabled = true; ok.textContent = 'Envoi…';
-        appel('chanson_ajouter', { titre: titre, artiste: a.value.trim(), langue: langue, etat: etat }, 11).then(function (r) {
+        appel('chanson_ajouter', { titre: titre, artiste: a.value.trim(), langue: langue, etat: etat }, 12).then(function (r) {
           if (donneesVue && donneesVue.chansons) { donneesVue.chansons.push(r.chanson); garderChansons(); }
           montrerToast('🎵 Ajoutée');
           if (z.isConnected && ok.isConnected) { history.back(); }
