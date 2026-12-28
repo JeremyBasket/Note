@@ -293,6 +293,18 @@
   .barre-dom .b span { display: block; height: 100%; background: var(--accent); }
   .barre-dom .v { width: 34px; text-align: right; }
   .points { display: flex; gap: 4px; margin-top: 6px; flex-wrap: wrap; }
+  .item .bouton-ligne { flex: none; margin: 0; }
+  .une-ligne { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .page-notion li .bouton-ligne { margin: 6px 0; }
+  .ligne-sante { padding: 6px 0; font-size: 15px; }
+  .energie-jours, .sport-jours { display: grid; grid-template-columns: repeat(14, 1fr); text-align: center; margin: 6px 0; }
+  .energie-jours span { display: block; font-size: 17px; line-height: 24px; }
+  .energie-jours small, .sport-jours small { font-size: 11px; color: var(--doux); }
+  .sport-jours { grid-template-columns: repeat(7, 1fr); gap: 5px; }
+  .sport-jours div { border: 2px solid transparent; border-radius: 10px; padding: 4px 0; background: color-mix(in srgb, var(--texte) 7%, transparent); }
+  .sport-jours span { display: block; height: 22px; line-height: 22px; font-weight: 800; }
+  .sport-jours .oui { background: var(--accent); color: var(--fond); } .sport-jours .oui small { color: inherit; }
+  .sport-jours .prevu { border-color: var(--accent); } .sport-jours .auj small { font-weight: 800; color: var(--texte); } .sport-jours .oui.auj small { color: inherit; }
   .points span { width: 16px; height: 16px; border-radius: 50%; background: color-mix(in srgb, var(--texte) 10%, transparent); }
   .points span.oui { background: var(--accent); }
   .habitude { display: flex; align-items: center; gap: 12px; }
@@ -357,7 +369,7 @@
 <body>
   <div id="bandeau">
     <img src="logo-tsc.png" alt="Terrain Sud Conseil">
-    <h1>Orbit<small id="versionHaut">v6.1 · 28/12</small></h1>
+    <h1>Orbit<small id="versionHaut">v6.2 · 28/12</small></h1>
     <div class="droite"><span class="date" id="date"></span><button id="profil" type="button" aria-label="Profil et réglages"><img src="profil-jg.png" alt="Profil"></button></div>
   </div>
   <div id="milieu">
@@ -383,7 +395,7 @@
     <h2>Autres satellites</h2>
     <div class="grille" id="grillePlus"></div>
     <button class="fermer" type="button" data-fermer>Fermer</button>
-    <div id="version">Orbit v6.1 · 28/12/2026</div>
+    <div id="version">Orbit v6.2 · 28/12/2026</div>
   </div></div>
   <div class="voile" id="voileProfil"><div class="feuille">
     <div class="profil-tete"><img src="profil-jg.png" alt=""><div><h2 style="margin:0">Jérémy</h2><div class="petit">Identification et profil : bientôt</div></div></div>
@@ -447,12 +459,23 @@
     var n = (d.getMonth() + 1) * 100 + d.getDate();
     return n < 320 || n >= 1221 ? 'hiver' : n < 621 ? 'printemps' : n < 922 ? 'ete' : 'automne';
   }
-  function themeActuel() {
-    var d = new Date(), h = d.getHours();
-    if (localStorage.getItem('nev:themeSoir') === 'oui' && (h >= 21 || h < 6)) { return 'nuit'; }
-    var choix = localStorage.getItem('nev:theme') || 'foret';
-    return choix === 'saison' ? saison(d) : choix;
+  // Lever et coucher du soleil, calculés sur l'appareil pour le sud de la France (à quelques minutes près, sans réseau ni position)
+  function soleil(d) {
+    var rad = Math.PI / 180, lat = 43 * rad, lon = 1.5;
+    var midi = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), 12), n = (midi - Date.UTC(2000, 0, 1, 12)) / 86400000 - lon / 360;
+    var M = (357.5291 + 0.98560028 * n) * rad, C = 1.9148 * Math.sin(M) + 0.02 * Math.sin(2 * M), L = (280.4665 + 0.98564736 * n + C) * rad;
+    var decl = Math.asin(Math.sin(L) * Math.sin(23.44 * rad)), passage = midi - lon * 240000 + (0.0053 * Math.sin(M) - 0.0069 * Math.sin(2 * L)) * 86400000;
+    var demi = Math.acos((Math.sin(-0.833 * rad) - Math.sin(lat) * Math.sin(decl)) / (Math.cos(lat) * Math.cos(decl))) / rad * 240000;
+    return { lever: new Date(passage - demi), coucher: new Date(passage + demi) };
   }
+  function nuitActive(d) { var s = soleil(d); return localStorage.getItem('nev:themeSoir') === 'oui' && (d >= s.coucher || d < s.lever); }
+  // Saisons cochées : une couleur choisie à la main vaut pour la journée, puis la saison revient toute seule
+  function couleurDuJour(d) { var x = String(localStorage.getItem('nev:themeJour') || '').split('|'); return x[0] === d.toDateString() ? x[1] : ''; }
+  function themeDeJour(d) {
+    var choix = localStorage.getItem('nev:theme') || 'foret';
+    return choix === 'saison' ? couleurDuJour(d) || saison(d) : choix;
+  }
+  function themeActuel() { var d = new Date(); return nuitActive(d) ? 'nuit' : themeDeJour(d); }
   function appliquerTheme() {
     var nom = themeActuel(), t = THEMES.filter(function (x) { return x[0] === nom; })[0] || THEMES[0];
     document.documentElement.dataset.theme = t[0];
@@ -801,6 +824,8 @@
     bilans: { titre: '📊 Mes bilans', bouton: '🎙️ Commenter mes bilans', prefixe: 'Mes bilans, ', liste: true },
     veilles: { titre: '📰 Mes veilles', bouton: '🎙️ Réagir à une veille', prefixe: 'Veilles, ', notion: 'https://www.notion.so/428c6111d92181dc9af2d041d4b018b8', liste: true },
     habitudes: { titre: '🔁 Mes habitudes', bouton: '🎙️ Parler de mes habitudes', prefixe: 'Habitudes, ', liste: true },
+    sante: { titre: '❤️ Ma santé', bouton: '🎙️ Une note sur ma santé', prefixe: 'Santé, ', liste: true },
+    sport: { titre: '💪 Mon sport', bouton: '🎙️ Une note sur mon sport', prefixe: 'Sport, ', liste: true },
     equipe: { titre: '👥 Équipe (QG)', bouton: '🎙️ Parler de l\'équipe', prefixe: 'Équipe, ', notion: 'https://www.notion.so/43dc6111d9218113b104d6627ebd6504', liste: true },
     musique: { titre: '🎵 Ma musique', bouton: '🎙️ Une note sur mon chant', prefixe: 'Musique, ', notion: 'https://www.notion.so/443c6111d9218131aae8e8666505d0de', liste: true },
     orbit: { titre: '🛠️ Améliorer Orbit', bouton: '🎙️ Dire ce qu\'il faut changer', prefixe: 'Orbit, ', liste: true }
@@ -842,7 +867,10 @@
   // Page Matin : la journée (priorités, blocs, rendez-vous) vient toujours de « Ma journée », donc de la Semaine.
   // Du texte de Claude, on ne montre en clair que ce qui la complète ; le reste est replié pour ne jamais dire autre chose.
   function texteDuMatin(t, titre) {
-    if (/^Point du lundi/i.test(titre || '')) { return miseEnPage(t); }
+    if (estPointDuLundi(titre)) {
+      var reste = decouperLundi(t).reste.join('\n');
+      return reste ? '<details><summary>🌙 Ce que Claude a rangé cette nuit</summary>' + miseEnPage(reste) + '</details>' : '';
+    }
     var garde = [], replie = [], cible = replie;
     String(t).split('\n').forEach(function (l) {
       if (/^#{1,3}\s/.test(l.trim())) { cible = /rang|mail|ferm|propos|confirmer/i.test(l) ? garde : replie; }
@@ -850,6 +878,143 @@
     });
     return miseEnPage(garde.join('\n')) + (replie.length ? '<details><summary>Le reste du texte de Claude</summary>' + miseEnPage(replie.join('\n')) + '</details>' : '');
   }
+  // ---------- 📋 Point du lundi : 8 lignes, un bouton par point ----------
+  // Le texte préparé par Claude est découpé par titre. Une ligne = un résumé et un bouton ; le détail s'ouvre seulement à l'appui.
+  // [clé, icône, nom, titres reconnus, texte du bouton, page à ouvrir (sinon une fiche)]
+  var POINTS_LUNDI = [
+    ['whatsapp', '💬', 'Fichiers WhatsApp à récupérer', /whatsapp|récupérer/i, 'Voir la liste'],
+    ['bilan', '📋', 'Bilan de la semaine passée', /bilan de la semaine/i, 'Vérifier'],
+    ['mails', '📬', 'Mails', /mail/i, 'Traiter'],
+    ['idees', '💡', 'Boîte à idées', /id[ée]es?\b/i, 'Trier'],
+    ['planning', '🗓️', 'Planifier ma semaine', /planifier|répartir|blocs/i, 'Préparer'],
+    ['veilles', '📰', 'Veilles', /veille/i, 'Lire'],
+    ['sante', '❤️', 'Rendez-vous médicaux', /médica/i, 'Ouvrir', 'sante'],
+    ['sport', '💪', 'Séances de sport', /sport/i, 'Placer', 'sport']
+  ];
+  function estPointDuLundi(titre) { return /^Point du lundi/i.test(titre || ''); }
+  function pointDuTitre(t) { return POINTS_LUNDI.filter(function (p) { return p[3].test(t); })[0]; }
+  function decouperLundi(brut) {
+    var res = { points: {}, reste: [] }, cible = res.reste;
+    String(brut || '').split('\n').forEach(function (l) {
+      l = l.trim(); if (!l) { return; }
+      var m = l.match(/^#{1,3}\s+(.*)$/);
+      if (m) {
+        // Les 8 points sont numérotés ; le reste (« Cette nuit, j'ai rangé »…) ne l'est pas
+        var p = /^\d+\s*[.)]/.test(m[1]) && pointDuTitre(m[1]);
+        if (p) { cible = res.points[p[0]] = res.points[p[0]] || []; if (cible.length) { cible.push(l); } return; }
+        cible = res.reste;
+      }
+      cible.push(l);
+    });
+    return res;
+  }
+  // La première ligne « Résumé : … » est faite pour ça ; à défaut, la première ligne du point
+  function resumeLundi(lignes) {
+    var l = (lignes || [])[0]; if (!l) { return 'Rien à signaler.'; }
+    return l.replace(/^[-•]\s+/, '').replace(/^Résumé\s*:\s*/i, '').replace(/\*\*/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
+  }
+  function detailLundi(lignes) { return (lignes || []).filter(function (l) { return !/^([-•]\s+)?Résumé\s*:/i.test(l); }).join('\n'); }
+  // Gardé toute la semaine : les pages Santé et Sport y reprennent la proposition du lundi
+  function garderLundi(info) {
+    if (estDuJour(info.titre)) { localStorage.setItem('nev:pointLundi', JSON.stringify({ lundi: lundiDe(isoLocal(new Date()), 0), texte: info.texte })); }
+  }
+  function propositionLundi(cle) {
+    var g; try { g = JSON.parse(localStorage.getItem('nev:pointLundi') || 'null'); } catch (e) { g = null; }
+    return g && g.lundi === lundiDe(isoLocal(new Date()), 0) ? detailLundi(decouperLundi(g.texte).points[cle]) : '';
+  }
+  // Coches : les rituels du lundi dans Notion quand ils sont chargés, sinon gardées sur l'appareil
+  function cleCochesLundi() { return 'nev:lundi:' + isoLocal(new Date()); }
+  function cochesLundi() { try { return JSON.parse(localStorage.getItem(cleCochesLundi()) || '{}'); } catch (e) { return {}; } }
+  function rituelsDuPoint(cle) {
+    var j = lireListe('journee'); if (!j || j.le !== isoLocal(new Date())) { return []; }
+    return (j.rituels || []).filter(function (r) { var p = /^\d+\s*\./.test(r.titre || '') && pointDuTitre(r.titre); return p && p[0] === cle; });
+  }
+  function pointFait(cle) { var l = rituelsDuPoint(cle); return l.length ? l.every(function (r) { return r.fait; }) : !!cochesLundi()[cle]; }
+  function cocherPoint(cle, fait) {
+    var c = cochesLundi(), ids = {}, j = lireListe('journee'); c[cle] = fait; localStorage.setItem(cleCochesLundi(), JSON.stringify(c));
+    function poser(v) {
+      if (!j) { return; }
+      j.rituels.forEach(function (r) { if (ids[r.id]) { r.fait = v; } }); localStorage.setItem('nev:liste:journee', JSON.stringify(j));
+    }
+    rituelsDuPoint(cle).forEach(function (r) { ids[r.id] = 1; });
+    poser(fait);
+    Promise.all(Object.keys(ids).map(function (id) { return appel('rituel', { id: id, fait: fait }); })).catch(function (err) {
+      poser(!fait); c[cle] = !fait; localStorage.setItem(cleCochesLundi(), JSON.stringify(c)); dessinerLundi(); dire(err);
+    });
+  }
+  function dessinerLundi() {
+    var z = document.getElementById('lundi'), info = lireCache().matin; if (!z || !info) { return; }
+    var d = decouperLundi(info.texte), faits = POINTS_LUNDI.filter(function (p) { return pointFait(p[0]); }).length, tout = faits === POINTS_LUNDI.length;
+    z.innerHTML = '';
+    z.appendChild(el('h3', '', tout ? '✅ Point du lundi terminé' : '📋 Point du lundi · ' + faits + ' sur ' + POINTS_LUNDI.length));
+    POINTS_LUNDI.forEach(function (p) {
+      var fait = pointFait(p[0]), l = el('div', 'item' + (fait ? ' fait' : ''));
+      var cb = el('button', 'rond-coche', fait ? '✓' : ''); cb.type = 'button'; cb.setAttribute('aria-label', p[2] + (fait ? ' : fait' : ' : à faire'));
+      cb.addEventListener('click', function () { cocherPoint(p[0], !fait); dessinerLundi(); });
+      var q = el('div', 'quoi'); q.appendChild(el('div', 'titre', p[1] + ' ' + p[2]));
+      if (!fait) { q.appendChild(el('div', 'meta une-ligne', resumeLundi(d.points[p[0]]))); }
+      var b = el('button', 'bouton-ligne', p[4]); b.type = 'button';
+      function aller() { if (p[5]) { allerA(p[5], 'matin'); } else { ouvrirPoint(p, d.points[p[0]]); } }
+      b.addEventListener('click', aller); rendreOuvrable(q, aller);
+      l.appendChild(cb); l.appendChild(q); l.appendChild(b); z.appendChild(l);
+    });
+  }
+  function boutonFiche(z, nom, agir, principal) {
+    var b = el('button', principal ? 'principal' : 'bouton-ligne', nom); b.type = 'button'; b.addEventListener('click', function () { agir(b); }); z.appendChild(b); return b;
+  }
+  function ouvrirPoint(p, lignes) {
+    ouvrirFiche(p[1] + ' ' + p[2], function (z) {
+      var detail = detailLundi(lignes), corps = el('div', 'page-notion'); corps.innerHTML = miseEnPage(detail || 'Rien à signaler.');
+      // Une réponse déjà rédigée par Claude se copie en un appui
+      Array.prototype.forEach.call(corps.querySelectorAll('li, p'), function (l) {
+        var m = l.textContent.match(/^Réponse (?:prête|proposée)\s*:\s*(.+)$/i); if (!m) { return; }
+        var t = m[1].replace(/^«\s*|\s*»$/g, ''); l.appendChild(document.createElement('br'));
+        boutonFiche(l, '📋 Copier la réponse', function () { navigator.clipboard.writeText(t).then(function () { montrerToast('📋 Copié'); }, function () { montrerToast('La copie n\'a pas marché : sélectionne le texte'); }); });
+      });
+      z.appendChild(corps);
+      if (p[0] === 'planning') {
+        if (localStorage.getItem('nev:blocsValides') === isoLocal(new Date())) { z.appendChild(el('p', 'petit', '✅ Proposition validée. Les blocs arrivent dans ton planning en 5 minutes environ.')); }
+        else if (detail) { boutonFiche(z, '✅ Je valide ces blocs', validerBlocs, true); }
+        boutonFiche(z, '🗓️ Voir mon planning', function () { allerA('semaine', 'matin'); });
+      }
+      if (p[0] === 'idees') { boutonFiche(z, '💡 Toutes mes idées', function () { allerA('idees', 'matin'); }); }
+      if (p[0] === 'veilles') { boutonFiche(z, '📰 Toutes mes veilles', function () { allerA('veilles', 'matin'); }); }
+      if (p[0] === 'mails') { lienFiche(z, 'https://mail.google.com/mail/', 'Ouvrir Gmail'); }
+      boutonFiche(z, { bilan: '🎙️ Dicter ce qui manque', idees: '🎙️ Dire ce que j\'en fais', planning: '🎙️ Changer quelque chose' }[p[0]] || '🎙️ Répondre', function () { dicterSur('Au sujet de « ' + p[2] + ' » : '); });
+      boutonFiche(z, pointFait(p[0]) ? '↩️ Pas encore fini' : '✓ C\'est fait', function () { cocherPoint(p[0], !pointFait(p[0])); history.back(); setTimeout(dessinerLundi, 60); });
+    });
+  }
+  // Ferme les fiches, puis dicte dans la page ouverte dessous, avec un début de phrase déjà écrit
+  function dicterSur(debut) {
+    quandFicheFermee(function () {
+      if (!vueActuelle) { return; }
+      var cle = cleDictee(); dictees[cle] = joindre(dictees[cle] || '', debut);
+      majVueDictee(); if (Reco && !ecouteVue) { repondre.click(); }
+    });
+  }
+  function quandFicheFermee(suite) {
+    if (!pileFiches.length) { suite(); return; }
+    window.addEventListener('popstate', function () { setTimeout(function () { quandFicheFermee(suite); }, 0); }, { once: true }); history.back();
+  }
+  // Va à une autre page d'Orbit ; « retour » ramène alors à la page d'où l'on vient
+  var retourVers = null;
+  function allerA(type, retour) {
+    retourVers = null;
+    quandFicheFermee(function () {
+      if (!vueActuelle) { retourVers = retour; ouvrir(type); return; }
+      window.addEventListener('popstate', function () { setTimeout(function () { retourVers = retour; ouvrir(type); }, 0); }, { once: true }); history.back();
+    });
+  }
+  // La note part, puis le tri (tâche Claude) crée les blocs tout de suite
+  function validerBlocs(b) {
+    b.disabled = true; b.textContent = 'Envoi…';
+    poster('Matin, je valide en entier la proposition de blocs du point « Planifier ma semaine ».')
+      .then(function () { localStorage.setItem('nev:blocsValides', isoLocal(new Date())); return new Promise(function (suite) { setTimeout(suite, 3000); }); }) // le temps que la note arrive
+      .then(function () { return appelScript({ action: 'trier' }).catch(function () { return ''; }); })
+      .then(function (r) { cocherPoint('planning', true); dessinerLundi(); b.textContent = r === 'ok' ? '✅ Validé : dans ton planning dans 5 minutes' : '✅ Validé : créés au prochain tri'; })
+      .catch(function (err) { b.disabled = false; b.textContent = '✅ Je valide ces blocs'; dire(err); });
+  }
+
   function dessiner(type, info) {
     if (type === 'tri') { dessinerTri(info); return; }
     var page = PAGES[type];
@@ -866,7 +1031,13 @@
       placerAnciensBilans(); return;
     }
     vueCorps.innerHTML = '<div id="vueSous">' + sous + '</div>' + corps + lien;
-    if (type === 'matin') { placerJournee(); }
+    if (type === 'matin') {
+      placerJournee();
+      if (estPointDuLundi(info.titre)) {
+        var z = el('div', 'encart'); z.id = 'lundi'; vueCorps.insertBefore(z, vueCorps.firstChild);
+        garderLundi(info); dessinerLundi();
+      }
+    }
     if (type === 'bilan') { placerAnciensBilans(); }
   }
   // ---------- Anciens bilans : gardés sur l'appareil, donc lisibles sans réseau ----------
@@ -1129,7 +1300,9 @@
   ['bilan', 'tri'].forEach(function (t) { if (lireEnCours(t)) { suivre(t); } });
   function fermerVue() { if (ecouteVue) { arreterVue(); } vue.classList.remove('ouverte'); vueActuelle = null; sujetRdv = null; cacherToast(); }
   document.getElementById('retour').addEventListener('click', function () { history.back(); });
-  window.addEventListener('popstate', function () { if (pileFiches.length) { depilerFiche(); return; } if (vue.classList.contains('ouverte')) { fermerVue(); } });
+  window.addEventListener('popstate', function () { if (pileFiches.length) { depilerFiche(); return; } if (vue.classList.contains('ouverte')) {
+    fermerVue(); var r = retourVers; retourVers = null; if (r) { setTimeout(function () { if (!vueActuelle) { ouvrir(r); } }, 0); }
+  } });
   function choisirMode(type) {
     if (!type) { prefixe = ''; modeBadge.style.display = 'none'; return; }
     prefixe = PAGES[type].prefixe;
@@ -1235,6 +1408,8 @@
   var PLUS = [
     { ic: '🧭', nom: 'Maintenant', ouvre: 'maintenant' },
     { ic: '💡', nom: 'Idées', ouvre: 'idees' },
+    { ic: '❤️', nom: 'Santé', ouvre: 'sante' },
+    { ic: '💪', nom: 'Sport', ouvre: 'sport' },
     { ic: '🔔', nom: 'Relances', ouvre: 'relances' },
     { ic: '🤝', nom: 'Rendez-vous', ouvre: 'rdv' },
     { ic: '👥', nom: 'Équipe', ouvre: 'equipe' },
@@ -1246,7 +1421,8 @@
   var voilePlus = document.getElementById('voilePlus'), voileInfo = document.getElementById('voileInfo');
   var voileProfil = document.getElementById('voileProfil');
   function dessinerThemes() {
-    var zone = document.getElementById('choixTheme'), choix = localStorage.getItem('nev:theme') || 'foret', soir = localStorage.getItem('nev:themeSoir') === 'oui';
+    var zone = document.getElementById('choixTheme'), auj = new Date(), choix = themeDeJour(auj), saisons = localStorage.getItem('nev:theme') === 'saison', soir = localStorage.getItem('nev:themeSoir') === 'oui';
+    var s = soleil(auj), h = function (d) { return d.getHours() + ' h ' + ('0' + d.getMinutes()).slice(-2); };
     zone.innerHTML = '';
     THEMES.forEach(function (t) {
       var b = el('button', choix === t[0] ? 'actif' : ''); b.type = 'button';
@@ -1255,11 +1431,19 @@
       b.addEventListener('click', function () { choisirTheme(t[0]); });
       zone.appendChild(b);
     });
-    document.getElementById('regSaison').textContent = (choix === 'saison' ? '✅' : '⬜') + ' Changer tout seul avec les saisons';
-    document.getElementById('regSoir').textContent = (soir ? '✅' : '⬜') + ' Couleurs Nuit de 21 h à 6 h, plus douces pour les yeux';
+    document.getElementById('regSaison').textContent = (saisons ? '✅' : '⬜') + ' Changer tout seul avec les saisons' + (saisons && couleurDuJour(auj) ? ' (ta couleur reste jusqu\'à minuit)' : '');
+    document.getElementById('regSoir').textContent = (soir ? '✅' : '⬜') + ' Couleurs Nuit du coucher au lever du soleil (aujourd\'hui ' + h(s.coucher) + ' et ' + h(s.lever) + ')';
   }
-  function choisirTheme(nom) { localStorage.setItem('nev:theme', nom); appliquerTheme(); dessinerThemes(); }
-  document.getElementById('regSaison').addEventListener('click', function () { choisirTheme(localStorage.getItem('nev:theme') === 'saison' ? 'foret' : 'saison'); });
+  function choisirTheme(nom) {
+    if (localStorage.getItem('nev:theme') === 'saison') { localStorage.setItem('nev:themeJour', new Date().toDateString() + '|' + nom); } else { localStorage.setItem('nev:theme', nom); }
+    appliquerTheme(); dessinerThemes();
+    if (nuitActive(new Date()) && nom !== 'nuit') { montrerToast('Tu la verras au lever du soleil : les couleurs Nuit sont actives'); }
+  }
+  document.getElementById('regSaison').addEventListener('click', function () {
+    // Décocher garde la couleur affichée ; cocher repart sur la saison
+    localStorage.setItem('nev:theme', localStorage.getItem('nev:theme') === 'saison' ? themeDeJour(new Date()) : 'saison');
+    localStorage.removeItem('nev:themeJour'); appliquerTheme(); dessinerThemes();
+  });
   document.getElementById('regSoir').addEventListener('click', function () {
     localStorage.setItem('nev:themeSoir', localStorage.getItem('nev:themeSoir') === 'oui' ? 'non' : 'oui'); appliquerTheme(); dessinerThemes();
   });
@@ -1573,7 +1757,7 @@
 
   // ---------- Garder toutes les listes d'accord entre elles ----------
   function redessiner() {
-    if (vueActuelle === 'matin') { dessinerJournee(lireListe('journee') || {}); return; }
+    if (vueActuelle === 'matin') { dessinerJournee(lireListe('journee') || {}); dessinerLundi(); return; }
     if (!vueActuelle || !donneesVue || sujetRdv || !PAGES[vueActuelle].liste) { return; }
     if (vueActuelle === 'taches' && vueTaches === 'faites') { return; }
     dessinerListe(vueActuelle, donneesVue, '');
@@ -1899,6 +2083,16 @@
           montrerFiche(); montrerToast('💾 ' + v);
         }).catch(dire);
       }, !(lireCache().v >= 8));
+      // Lancer une idée : elle passe « En cours », et une discussion Claude s'ouvre avec la demande déjà écrite
+      var go = el('a', 'principal', '🚀 Lancer cette idée avec Claude'); go.target = '_blank'; go.rel = 'noopener';
+      go.href = 'https://claude.ai/new?q=' + encodeURIComponent('Je veux lancer cette idée de ma Boîte à idées Notion : « ' + (i.titre || '') + ' ».' + (i.detail ? ' Détail : ' + String(i.detail).slice(0, 1200) : '') + ' Aide-moi à la démarrer.');
+      go.addEventListener('click', function () {
+        if (i.statut === 'En cours' || !(lireCache().v >= 8)) { return; }
+        appel('idee_statut', { id: i.id, statut: 'En cours' }, 8).then(function () {
+          i.statut = 'En cours'; if (donneesVue && donneesVue.idees) { localStorage.setItem('nev:liste:idees', JSON.stringify(donneesVue)); } montrerFiche();
+        }).catch(dire);
+      });
+      z.appendChild(go);
       pageNotion(z, i.id);
       lienFiche(z, i.url, 'Ouvrir dans Notion');
     });
@@ -1918,7 +2112,8 @@
     });
   }
   // ---------- 🛠️ Orbit : les nouveautés, et le bouton pour parler à Claude de l'appli ----------
-  var NOUVEAUTES = [['v6.0 · 28/12', ['🎵 Musique est dans les boutons principaux', '▶️ Dans la liste : la version que tu chantes s\'ouvre en un appui', '🎯 Dans la fiche : un bouton pour donner le lien de ta version', '⭐ Nouvelles catégories et listes : presque acquise, je maîtrise, repères, Hecto-Pascal, spectacle…']],
+  var NOUVEAUTES = [['v6.2 · 28/12', ['📋 Point du lundi : 8 lignes courtes, un bouton par point', '❤️ Santé et 💪 Sport (dans ⋯ Plus) : rendez-vous à prendre, énergie, séances toutes prêtes à placer dans ta semaine', '🚀 Dans une idée : un bouton pour la lancer avec Claude', '🎨 La case des saisons reste cochée quand tu choisis une couleur : elle vaut pour la journée', '🌙 Couleurs Nuit : du coucher au lever du soleil']],
+    ['v6.0 · 28/12', ['🎵 Musique est dans les boutons principaux', '▶️ Dans la liste : la version que tu chantes s\'ouvre en un appui', '🎯 Dans la fiche : un bouton pour donner le lien de ta version', '⭐ Nouvelles catégories et listes : presque acquise, je maîtrise, repères, Hecto-Pascal, spectacle…']],
     ['v5.9 · 28/12', ['🎵 Musique (dans ⋯ Plus) : tes chansons, avec ta version, le karaoké, les reprises, le texte et la partition', '🎤 Entre amis : ta liste de karaoké, prête à envoyer sur la télé depuis YouTube']],
     ['v5.8 · 28/12', ['🗓️ Le bouton Semaine s\'appelle maintenant Planning']],
     ['v5.7 · 28/12', ['🧭 Maintenant : d\'abord les mêmes « à faire absolument » que Matin et Semaine, puis la suite de ta journée', '🪐 Boutons dans ton ordre : Matin, Semaine, Tâches, Trier, Projets, Bilan, Plus']],
@@ -2049,6 +2244,8 @@
     veilles: function () { return appel('veilles'); },
     bilans: function () { return appel('bilans'); },
     habitudes: function () { return appel('habitudes'); },
+    sante: chargerSante,
+    sport: chargerSport,
     equipe: function () { return appel('equipe', null, 6); },
     musique: function () { return appel('chansons', null, 11); },
     orbit: function () { return Promise.resolve({}); }
@@ -2646,7 +2843,7 @@
       localStorage.setItem('nev:liste:taches', JSON.stringify(r[0])); majPastille(r[0]);
       var j = { rituels: r[2].rituels, le: isoLocal(new Date()) };
       localStorage.setItem('nev:liste:journee', JSON.stringify(j));
-      if (vueActuelle === 'matin') { dessinerJournee(j); }
+      if (vueActuelle === 'matin') { dessinerJournee(j); dessinerLundi(); }
     }).catch(function () {
       var z = document.getElementById('journee');
       if (z && !z.firstChild) { z.appendChild(el('div', 'petit', 'Ta journée n\'a pas pu se charger : vérifie le réseau, puis rouvre la page.')); }
@@ -2670,9 +2867,12 @@
     function n(x, mot) { return x + ' ' + mot + (x > 1 && mot !== 'rendez-vous' ? 's' : ''); }
     enc.appendChild(el('div', 'petit', n(rdvs, 'rendez-vous') + ' · ' + n(blocs.length, 'bloc') + ' · ' + n(nTaches, 'tâche') + (nRetard ? ' · ' + nRetard + ' en retard' : '')));
     remplirJour(enc, sem, auj, auj, evs);
-    if ((j.rituels || []).length) {
+    // Le bilan du soir n'a rien à faire dans la liste du matin, et les points du lundi ont leurs propres lignes
+    var lundi = !!document.getElementById('lundi');
+    var rituels = (j.rituels || []).filter(function (r) { return r.titre && !/^bilan du soir/i.test(r.titre) && !(lundi && /^\d+\s*\./.test(r.titre)); });
+    if (rituels.length) {
       enc.appendChild(el('div', 'groupe', '🔁 Rituels du jour'));
-      j.rituels.forEach(function (r) {
+      rituels.forEach(function (r) {
         var l = el('div', 'item' + (r.fait ? ' fait' : ''));
         var cb = el('button', 'rond-coche', r.fait ? '✓' : ''); cb.type = 'button';
         var q = el('div', 'quoi'); q.appendChild(el('div', 'titre', r.titre)); if (r.detail) { q.appendChild(el('div', 'meta', r.detail)); }
@@ -2694,6 +2894,239 @@
     z.appendChild(enc);
   }
 
+
+  // ---------- ❤️ Santé ----------
+  function tacheMedicale(l) { return (l || []).filter(function (t) { return /rendez-vous médica/i.test(t.titre || '') && !t.bloc; })[0]; }
+  function chargerSante() {
+    return Promise.all([appel('taches', null, 5), appel('bilans'), appel('semaine', { debut: isoLocal(new Date()), jours: 21 })]).then(function (r) {
+      localStorage.setItem('nev:liste:taches', JSON.stringify(r[0])); majPastille(r[0]);
+      var d = { taches: r[0].taches, energie: r[1].energie, evenements: r[2].evenements, liste: null }, t = tacheMedicale(d.taches);
+      if (!t) { return d; }
+      return appel('contenu', { id: t.id }, 8).then(function (c) { d.liste = c.texte || ''; return d; }, function () { return d; });
+    });
+  }
+  function encadre(titre) { var e = el('div', 'encart'); e.appendChild(el('h3', '', titre)); vueCorps.appendChild(e); return e; }
+  var listeMedicaleVisible = false;
+  function dessinerSante(d) {
+    var t = tacheMedicale(d.taches), lignes = String(d.liste || '').split('\n').filter(function (l) { return /^- (☐|✅)/.test(l); });
+    var reste = lignes.filter(function (l) { return /^- ☐/.test(l); }).length, e = encadre('🩺 Rendez-vous médicaux');
+    if (!t) { e.appendChild(el('div', '', 'Aucun rendez-vous à prendre pour l\'instant.')); }
+    else {
+      e.appendChild(el('div', '', lignes.length ? (reste ? reste + ' à prendre sur ' + lignes.length + '.' : 'Tout est pris, bravo !') : 'La liste est vide ou n\'a pas pu se charger.'));
+      if (t.echeance) { e.appendChild(el('div', 'petit', 'Prévu : ' + dateCourte(t.echeance))); }
+      var prop = propositionLundi('sante'); if (prop) { var p = el('div', 'page-notion'); p.innerHTML = miseEnPage(prop); e.appendChild(p); }
+      if (lignes.length) {
+        // Repliée à l'ouverture : la page reste discrète si quelqu'un regarde l'écran
+        var plus = el('details'); plus.open = listeMedicaleVisible; plus.addEventListener('toggle', function () { listeMedicaleVisible = plus.open; });
+        plus.appendChild(el('summary', '', 'Voir la liste')); lignes.forEach(function (l) { plus.appendChild(el('div', 'ligne-sante', l.slice(2))); }); e.appendChild(plus);
+      }
+      boutonFiche(e, '✓ J\'en ai pris un', function () { dicterSur('Rendez-vous médical pris : '); });
+      boutonFiche(e, '⏭ Changer le jour', function () { demanderDate(t.titre, t.echeance, function (iso) { reporterTache(t, iso); }); });
+      boutonFiche(e, 'Ouvrir la tâche', function () { ouvrirTache(t); });
+    }
+    var rdv = (d.evenements || []).filter(function (x) { return x.famille !== 'Basket' && /médica|médecin|docteur|dentiste|kiné|\bdr\b/i.test(x.titre || ''); });
+    if (rdv.length) { var a = encadre('📅 Dans mon agenda, 3 prochaines semaines'); rdv.forEach(function (x) { a.appendChild(ligneEv(dateCourte(x.debut), x.titre, (x.journee ? 'journée' : heure(x.debut)) + (x.lieu ? ' · ' + x.lieu : ''))); }); }
+    var en = encadre('⚡ Mon énergie, 14 derniers jours'), par = {}, n = 0, somme = 0, pts = el('div', 'energie-jours');
+    (d.energie || []).forEach(function (x) { par[x[0]] = Number(x[1]); });
+    for (var i = 13; i >= 0; i--) {
+      var j = plusJours(jourVecu(), -i), v = par[j]; if (v) { n++; somme += v; }
+      var c = el('div'); c.appendChild(el('span', '', v ? ['😴', '😐', '🙂', '🔥'][v - 1] : '·')); c.appendChild(el('small', '', String(+j.slice(8)))); pts.appendChild(c);
+    }
+    en.appendChild(pts);
+    en.appendChild(el('div', 'petit', n ? 'Moyenne : ' + (somme / n).toFixed(1).replace('.', ',') + ' sur 4, notée ' + n + ' jour' + (n > 1 ? 's' : '') + ' sur 14.' : 'Rien de noté. Tu la donnes en un appui dans la page Bilan, le soir.'));
+    var l = (d.taches || []).filter(function (x) { return x.domaine === 'Santé et forme' && !x.bloc && x !== t; }).sort(parDate);
+    if (l.length) { vueCorps.appendChild(el('div', 'groupe', '✅ Mes tâches santé (' + l.length + ')')); l.forEach(function (x) { vueCorps.appendChild(ligneTache(x)); }); }
+    boutonFiche(vueCorps, '💪 Mes séances de sport', function () { allerA('sport', 'sante'); });
+  }
+
+  // ---------- 💪 Sport ----------
+  // Fiches générales, à la maison. Une séance faite est notée dans l'onglet « Habitudes » du Sheets sous le nom « Sport : … ».
+  // exos : [nom, quantité, conseil, secondes pour le chronomètre]
+  var ECHAUFFEMENT = '5 minutes : marche sur place, cercles de bras et de hanches, 10 flexions lentes.';
+  var SEANCES = [
+    { nom: 'Gym complète', ic: '🤸', duree: 30, groupe: 'tout', materiel: 'sans matériel', tours: 3, repos: 60, exos: [
+      ['Flexions de jambes', '12 fois', 'Dos droit, talons au sol. Plus facile : s\'asseoir et se relever d\'une chaise.'], ['Pompes', '8 à 10 fois', 'Corps bien droit. Plus facile : mains sur une table ou un mur.'],
+      ['Pont, bassin levé', '15 fois', 'Allongé sur le dos, pousse dans les talons.'], ['Planche sur les coudes', '30 secondes', 'Ventre serré, sans creuser le dos. Plus facile : sur les genoux.', 30]] },
+    { nom: 'Haut du corps, haltères', ic: '💪', duree: 40, groupe: 'haut', materiel: 'petits haltères', tours: 3, repos: 60, exos: [
+      ['Développé au sol', '12 fois', 'Allongé sur le dos, pousse les haltères vers le plafond.'], ['Tirage penché', '12 fois par bras', 'Une main posée sur une chaise, tire le coude vers l\'arrière.'],
+      ['Développé des épaules', '10 fois', 'Assis ou debout, sans cambrer.'], ['Flexions des bras', '12 fois', 'Coudes collés au corps.'], ['Extensions derrière la tête', '10 fois', 'Un seul haltère tenu à deux mains.']] },
+    { nom: 'Jambes et fessiers', ic: '🦵', duree: 40, groupe: 'bas', materiel: 'petits haltères, facultatif', tours: 3, repos: 60, exos: [
+      ['Flexions avec haltères', '12 fois', 'Poids dans les talons. Plus facile : sans haltères.'], ['Fentes arrière', '8 fois par jambe', 'Un grand pas en arrière. Tiens une chaise si besoin.'],
+      ['Soulevé jambes presque tendues', '12 fois', 'Dos plat, les hanches partent en arrière.'], ['Pont sur une jambe', '8 fois par jambe', 'Plus facile : les deux pieds au sol.'], ['Montées sur pointes', '20 fois', 'Lentement à la descente.']] },
+    { nom: 'Ventre et dos', ic: '🧱', duree: 30, groupe: 'tronc', materiel: 'un tapis', tours: 3, repos: 45, exos: [
+      ['Planche sur les coudes', '30 secondes', 'Respire, ne creuse pas le dos.', 30], ['Planche sur le côté', '20 secondes par côté', 'Plus facile : genou du bas au sol.', 20],
+      ['Bras et jambe opposés', '10 fois par côté', 'À quatre pattes, sans tourner le bassin.'], ['Insecte mort', '8 fois par côté', 'Sur le dos, le bas du dos reste collé au sol.'], ['Extension du dos', '12 fois', 'Sur le ventre, décolle un peu la poitrine, sans forcer.']] },
+    { nom: 'Cardio maison', ic: '🔥', duree: 30, groupe: 'cardio', materiel: 'sans matériel', tours: 4, repos: 90, exos: [
+      ['Montées de genoux', '30 secondes', 'Plus facile : en marchant.', 30], ['Flexions rapides', '30 secondes', 'Garde les talons au sol.', 30],
+      ['Pas chassés', '30 secondes', 'Bas sur les appuis, comme en défense au basket.', 30], ['Grimpeur', '30 secondes', 'Mains au sol, genoux vers la poitrine. Plus facile : lentement.', 30]] },
+    { nom: 'Souplesse', ic: '🧘', duree: 30, groupe: 'souple', materiel: 'un tapis', tours: 2, repos: 15, exos: [
+      ['Chat et vache', '10 fois', 'À quatre pattes, dos rond puis dos creux, au rythme du souffle.'], ['Étirement de l\'avant des hanches', '40 secondes par côté', 'Un genou au sol, bassin en avant.', 40],
+      ['Arrière des cuisses', '40 secondes par jambe', 'Sur le dos, une serviette sous le pied.', 40], ['Mollets contre un mur', '30 secondes par jambe', 'Talon au sol.', 30], ['Poitrine et épaules', '30 secondes par côté', 'Avant-bras contre un montant de porte.', 30]] },
+    { nom: 'Marche active', ic: '🌲', duree: 60, groupe: 'cardio', materiel: 'de bonnes chaussures', conseil: 'Marche assez vite pour respirer plus fort, en pouvant encore parler. Commence par 30 minutes si tu reprends. En forêt, coche aussi ton habitude « Marche en forêt ».' },
+    { nom: 'Badminton', ic: '🏸', duree: 90, groupe: 'cardio', materiel: 'raquette', conseil: 'Échauffe surtout les chevilles, les épaules et les poignets avant de jouer. Bois régulièrement et étire-toi 5 minutes à la fin.' }
+  ];
+  var RE_SEANCE = /^Sport\s*:\s*/i;
+  function seanceDe(nom) { return SEANCES.filter(function (s) { return s.nom === nom; })[0]; }
+  function chargerSport() {
+    return Promise.all([appel('habitudes'), appel('semaine', { debut: lundiDe(isoLocal(new Date()), 0), jours: 14 })]).then(function (r) {
+      localStorage.setItem('nev:liste:habitudes', JSON.stringify(r[0]));
+      return { faits: r[0].faits, evenements: r[1].evenements };
+    });
+  }
+  function seancesFaites(d) {
+    return (d.faits || []).filter(function (f) { return RE_SEANCE.test(f[1]); }).map(function (f) { return { jour: f[0], nom: f[1].replace(RE_SEANCE, '') }; })
+      .sort(function (a, b) { return b.jour.localeCompare(a.jour); });
+  }
+  // Séances envoyées au tri, tant qu'elles ne sont pas encore dans l'agenda (script d'avant la v14)
+  function seancesEnAttente(d) {
+    var l; try { l = JSON.parse(localStorage.getItem('nev:sportAttente') || '[]'); } catch (e) { l = []; }
+    return l.filter(function (x) { return x.debut.slice(0, 10) >= isoLocal(new Date()) && !(d.evenements || []).some(function (e) { return e.debut === x.debut; }); });
+  }
+  function seancesPrevues(d) {
+    return (d.evenements || []).filter(function (e) { return e.famille !== 'Basket' && /^sport\b|badminton|musculation|\bgym\b/i.test(e.titre || ''); })
+      .concat(seancesEnAttente(d)).sort(function (a, b) { return a.debut.localeCompare(b.debut); });
+  }
+  // La séance faite il y a le plus longtemps, sans refaire travailler les mêmes muscles deux jours de suite
+  function seanceConseillee(d) {
+    var faites = seancesFaites(d), auj = isoLocal(new Date()), recents = {};
+    faites.forEach(function (f) { var s = seanceDe(f.nom); if (s && f.jour >= plusJours(auj, -1)) { recents[s.groupe] = 1; if (s.groupe === 'tout') { recents.haut = recents.bas = recents.tronc = 1; } } });
+    function derniere(s) { var f = faites.filter(function (x) { return x.nom === s.nom; })[0]; return f ? f.jour : ''; }
+    var choix = SEANCES.filter(function (s) { return s.exos && !recents[s.groupe] && !(s.groupe === 'tout' && (recents.haut || recents.bas || recents.tronc)); });
+    return choix.sort(function (a, b) { return derniere(a).localeCompare(derniere(b)); })[0] || seanceDe('Souplesse');
+  }
+  function noterSeance(d, nom, jour, fait) {
+    var ligne = 'Sport : ' + nom, avant = d.faits.slice();
+    d.faits = d.faits.filter(function (f) { return !(f[0] === jour && f[1] === ligne); }); if (fait) { d.faits.push([jour, ligne]); }
+    redessiner();
+    return appel('habitude', { nom: ligne, date: jour, fait: fait }).then(function () {
+      localStorage.setItem('nev:liste:sport', JSON.stringify(d));
+      montrerToast(fait ? '💪 Séance notée, bravo !' : 'Séance enlevée', fait ? function () { noterSeance(d, nom, jour, false); } : null);
+    }).catch(function (err) { d.faits = avant; redessiner(); dire(err); });
+  }
+  function dessinerSport(d) {
+    var auj = isoLocal(new Date()), lundi = lundiDe(auj, 0), faites = seancesFaites(d), prevues = seancesPrevues(d);
+    function faiteLe(jour) { return faites.filter(function (f) { return f.jour === jour; }); }
+    var e = encadre('Ma semaine de sport'), rang = el('div', 'sport-jours'), nF = 0, nP = 0;
+    for (var i = 0; i < 7; i++) {
+      var j = plusJours(lundi, i), f = faiteLe(j), p = prevues.filter(function (x) { return x.debut.slice(0, 10) === j; });
+      nF += f.length; if (!f.length && j >= auj) { nP += p.length; }
+      var c = el('div', (f.length ? 'oui' : p.length && j >= auj ? 'prevu' : '') + (j === auj ? ' auj' : ''));
+      c.appendChild(el('small', '', new Date(j + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short' }).slice(0, 3))); c.appendChild(el('span', '', f.length ? '✓' : p.length && j >= auj ? '•' : '')); rang.appendChild(c);
+    }
+    e.appendChild(rang);
+    e.appendChild(el('div', 'petit', nF + (nF > 1 ? ' séances faites, ' : ' séance faite, ') + nP + (nP > 1 ? ' prévues.' : ' prévue.')));
+    var aVenir = prevues.filter(function (x) { var k = x.debut.slice(0, 10); return k >= plusJours(auj, -3) && !(k < auj && faiteLe(k).length); });
+    if (aVenir.length) {
+      vueCorps.appendChild(el('div', 'groupe', '📅 Prévues'));
+      aVenir.forEach(function (x) {
+        var jour = x.debut.slice(0, 10), nom = x.titre.replace(RE_SEANCE, ''), s = seanceDe(nom), l = el('div', 'item'), q = el('div', 'quoi');
+        q.appendChild(el('div', 'titre', nom)); q.appendChild(el('div', 'meta', dateCourte(x.debut) + (x.journee ? '' : ' à ' + heure(x.debut)) + (x.attente ? ' · envoyée, dans ton agenda au prochain tri' : '') + (jour < auj ? ' · tu l\'as faite ?' : '')));
+        if (s) { rendreOuvrable(q, function () { ouvrirSeance(s, d); }); }
+        l.appendChild(q);
+        if (jour <= auj) {
+          if (faiteLe(jour).length) { l.appendChild(el('span', '', '✅')); }
+          else { boutonFiche(l, '✓ Faite', function () { noterSeance(d, (s ? s.nom : nom).slice(0, 30), jour, true); }); }
+        } else if (/Ajouté par Orbit/.test(x.description || '') && lireCache().v >= 14) {
+          boutonFiche(l, 'Enlever', function (b) {
+            b.disabled = true;
+            appel('seance_retirer', { id: x.id }, 14).then(function () { d.evenements = d.evenements.filter(function (y) { return y !== x; }); localStorage.setItem('nev:liste:sport', JSON.stringify(d)); redessiner(); chargerSemaineEnCours().catch(function () {}); montrerToast('Enlevée de ton agenda'); })
+              .catch(function (err) { b.disabled = false; dire(err); });
+          });
+        }
+        vueCorps.appendChild(l);
+      });
+    }
+    var prop = propositionLundi('sport');
+    if (prop) { var pl = encadre('📋 Proposé lundi pour cette semaine'), t = el('div', 'page-notion'); t.innerHTML = miseEnPage(prop); pl.appendChild(t); }
+    var conseil = seanceConseillee(d);
+    vueCorps.appendChild(el('div', 'groupe', '💡 Je te conseille')); carteSeance(conseil, d, faites);
+    vueCorps.appendChild(el('div', 'groupe', '🗂️ Toutes les séances')); SEANCES.forEach(function (s) { if (s !== conseil) { carteSeance(s, d, faites); } });
+    if (faites.length) {
+      var h = el('details'); h.appendChild(el('summary', '', 'Mes séances passées (' + faites.length + ' en 4 mois)'));
+      faites.slice(0, 40).forEach(function (f) { h.appendChild(el('div', 'ligne-sante', dateCourte(f.jour) + ' · ' + f.nom)); }); vueCorps.appendChild(h);
+    }
+    vueCorps.appendChild(el('p', 'petit', 'Fiches générales. En cas de douleur, d\'essoufflement inhabituel ou de doute, arrête-toi et demande à ton médecin.'));
+  }
+  function carteSeance(s, d, faites) {
+    var l = el('div', 'item'), q = el('div', 'quoi'), f = faites.filter(function (x) { return x.nom === s.nom; })[0];
+    q.appendChild(el('div', 'titre', s.ic + ' ' + s.nom)); q.appendChild(el('div', 'meta', s.duree + ' min · ' + s.materiel + ' · ' + (f ? 'dernière fois ' + dateCourte(f.jour) : 'jamais faite')));
+    rendreOuvrable(q, function () { ouvrirSeance(s, d); }); l.appendChild(q);
+    boutonFiche(l, '📅 Placer', function () { placerSeance(s, d); }); vueCorps.appendChild(l);
+  }
+  function ouvrirSeance(s, d) {
+    ouvrirFiche(s.ic + ' Séance de sport', function (z) {
+      z.appendChild(el('h2', '', s.nom)); z.appendChild(el('div', 'petit', 'Environ ' + s.duree + ' min · ' + s.materiel));
+      if (s.conseil) { z.appendChild(el('p', '', s.conseil)); }
+      if (s.exos) {
+        sousTitre(z, '1. Échauffement'); z.appendChild(el('div', '', ECHAUFFEMENT));
+        sousTitre(z, '2. Le circuit, ' + s.tours + ' tours');
+        s.exos.forEach(function (x) {
+          var l = el('div', 'item'), q = el('div', 'quoi'); q.appendChild(el('div', 'titre', x[0] + ' : ' + x[1])); q.appendChild(el('div', 'meta', x[2])); l.appendChild(q);
+          if (x[3]) { chrono(l, x[3]); } z.appendChild(l);
+        });
+        var r = el('div', 'item'), rq = el('div', 'quoi'); rq.appendChild(el('div', 'titre', 'Repos entre deux tours')); r.appendChild(rq); chrono(r, s.repos); z.appendChild(r);
+        sousTitre(z, '3. Retour au calme'); z.appendChild(el('div', '', '5 minutes d\'étirements doux, en respirant lentement.'));
+      }
+      var auj = isoLocal(new Date()), deja = seancesFaites(d).some(function (f) { return f.jour === auj && f.nom === s.nom; });
+      boutonFiche(z, deja ? '✅ Faite aujourd\'hui (annuler)' : '✓ Je l\'ai faite aujourd\'hui', function () { quandFicheFermee(function () { noterSeance(d, s.nom, auj, !deja); }); }, true);
+      boutonFiche(z, '📅 La placer dans ma semaine', function () { placerSeance(s, d); });
+    });
+  }
+  function chrono(z, secondes) {
+    var fin = 0, min = null, nom = '⏱️ ' + secondes + ' s';
+    var b = boutonFiche(z, nom, function () {
+      if (min) { clearInterval(min); min = null; b.textContent = nom; return; }
+      fin = Date.now() + secondes * 1000;
+      function tic() {
+        var r = Math.ceil((fin - Date.now()) / 1000);
+        if (!b.isConnected) { clearInterval(min); min = null; return; }
+        if (r > 0) { b.textContent = '⏹ ' + r; return; }
+        clearInterval(min); min = null; b.textContent = '✓ ' + secondes + ' s'; if (navigator.vibrate) { navigator.vibrate([200, 100, 200]); }
+      }
+      min = setInterval(tic, 250); tic();
+    });
+  }
+  function placerSeance(s, d) {
+    var auj = isoLocal(new Date()), hm = new Date().toTimeString().slice(0, 5), habitude = localStorage.getItem('nev:sportHeure:' + s.nom) || (s.nom === 'Badminton' ? '18:00' : '09:00');
+    var c = { jour: habitude > hm ? auj : plusJours(auj, 1), heure: habitude };
+    ouvrirFiche('📅 Placer une séance', function (z) {
+      z.appendChild(el('h2', '', s.nom)); var corps = el('div'); z.appendChild(corps);
+      (function dessinerChoix() {
+        corps.innerHTML = '';
+        var jours = [], heures = ['08:00', '09:00', '10:00', '11:00', '16:30', '18:00', '19:00']; for (var i = 0; i < 8; i++) { var j = plusJours(auj, i); jours.push([j, i ? dateCourte(j) : 'aujourd\'hui']); }
+        if (heures.indexOf(c.heure) < 0) { heures.push(c.heure); heures.sort(); }
+        sousTitre(corps, 'Quel jour ?'); puces(corps, jours, function (v) { return v === c.jour; }, function (v) { c.jour = v; dessinerChoix(); });
+        var pris = (d.evenements || []).filter(function (e) { return !e.journee && e.debut.slice(0, 10) === c.jour; });
+        // Même tri que Matin et Planning : ses équipes seulement, sans les doublons
+        pris = mesEvenements(pris);
+        corps.appendChild(el('p', 'petit', pris.length ? 'Déjà dans ton agenda : ' + pris.map(function (e) { return heure(e.debut) + ' ' + e.titre; }).join(' · ') : 'Rien dans ton agenda ce jour-là.'));
+        sousTitre(corps, 'À quelle heure ?'); puces(corps, heures.map(function (h) { return [h, heure(c.jour + 'T' + h)]; }), function (v) { return v === c.heure; }, function (v) { c.heure = v; dessinerChoix(); });
+        var autre = el('input', 'champ'); autre.type = 'time'; autre.value = c.heure; autre.style.marginTop = '8px'; autre.setAttribute('aria-label', 'Une autre heure');
+        autre.addEventListener('change', function () { if (autre.value) { c.heure = autre.value; dessinerChoix(); } }); corps.appendChild(autre);
+        var debut = c.jour + 'T' + c.heure, passe = debut <= isoLocal(new Date()) + 'T' + new Date().toTimeString().slice(0, 5);
+        var fin = new Date(debut + ':00'); fin.setMinutes(fin.getMinutes() + s.duree); var finTxt = isoLocal(fin) + 'T' + fin.toTimeString().slice(0, 5);
+        if (pris.some(function (e) { return e.debut < finTxt && e.fin > debut; })) { corps.appendChild(el('p', '', '⚠️ Tu as déjà quelque chose à cette heure-là.')); }
+        var ok = boutonFiche(corps, passe ? 'Cette heure est passée' : 'Placer ' + dateCourte(c.jour) + ' à ' + heure(debut) + ' (' + s.duree + ' min)', function (b) {
+          b.disabled = true; b.textContent = 'Envoi…'; localStorage.setItem('nev:sportHeure:' + s.nom, c.heure);
+          envoyerSeance(s, d, debut).then(function (msg) { quandFicheFermee(function () { redessiner(); montrerToast(msg); }); }).catch(function (err) { dessinerChoix(); dire(err); });
+        }, true); ok.disabled = passe;
+      })();
+    });
+  }
+  // Script v14 : tout de suite dans l'agenda Google. Avant : une note, que le prochain tri met dans l'agenda.
+  function envoyerSeance(s, d, debut) {
+    var titre = 'Sport : ' + s.nom;
+    if (lireCache().v >= 14) {
+      return appel('seance_placer', { titre: titre, debut: debut, duree: s.duree }, 14).then(function (r) {
+        d.evenements.push(r.evenement); localStorage.setItem('nev:liste:sport', JSON.stringify(d)); chargerSemaineEnCours().catch(function () {});
+        return '📅 Dans ton agenda : ' + dateCourte(debut) + ' à ' + heure(debut);
+      });
+    }
+    var note = 'Sport, cale « ' + titre + ' » dans mon agenda le ' + new Date(debut + ':00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ' à ' + heure(debut) + ', durée ' + s.duree + ' minutes.';
+    var file = lireAttente(); file.push(note); ecrireAttente(file); viderAttente();
+    var l = seancesEnAttente(d); l.push({ titre: titre, debut: debut, fin: debut, attente: true }); localStorage.setItem('nev:sportAttente', JSON.stringify(l));
+    return Promise.resolve('📅 Envoyée : elle sera dans ton agenda au prochain tri');
+  }
 
   // ---------- 👥 Équipe : QG Terrain Sud Conseil avec Stéphane (v3.5, script v6) ----------
   var filtreEquipe = localStorage.getItem('nev:filtreEquipe') || 'Tout';
@@ -3046,7 +3479,7 @@
   var DESSINS = {
     taches: dessinerTaches, projets: dessinerProjets, idees: dessinerIdees,
     semaine: dessinerSemaine, maintenant: dessinerMaintenant, relances: dessinerRelances, rdv: dessinerRdv,
-    bilans: dessinerBilans, veilles: dessinerVeilles, habitudes: dessinerHabitudes, equipe: dessinerEquipe, musique: dessinerMusique, orbit: dessinerOrbit
+    bilans: dessinerBilans, veilles: dessinerVeilles, habitudes: dessinerHabitudes, sante: dessinerSante, sport: dessinerSport, equipe: dessinerEquipe, musique: dessinerMusique, orbit: dessinerOrbit
   };
 
   // Pastille des tâches au démarrage (dernière liste connue, puis mise à jour discrète si tout est en place)
